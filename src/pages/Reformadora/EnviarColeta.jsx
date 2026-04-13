@@ -1,130 +1,163 @@
-import React, { useState } from "react";
+import React, { useState, useRef } from "react";
 import { useNavigate } from "react-router-dom";
-import { Save, Plus, Trash2, ArrowLeft, Loader2 } from "lucide-react";
+import {
+  Save,
+  Camera,
+  Trash2,
+  ArrowLeft,
+  Loader2,
+  PlusCircle,
+} from "lucide-react";
 import { supabase } from "../../services/supabaseClient";
+
+// ==========================================
+// CONFIGURAÇÕES E OPÇÕES
+// ==========================================
+const OPCOES_PNEUS = {
+  GOODYEAR: [
+    "KMAX EXTREME",
+    "ARMOR MAX MSS",
+    "ARMOR MAX MSA",
+    "URBAN MAX",
+    "REGIONAL RHS",
+  ],
+  MICHELIN: ["IN CITY", "XWORKS", "XIU3"],
+  PIRELLI: ["MC01"],
+  DUNLOP: ["SP176"],
+  DURABLE: ["DR766"],
+  BRIDGESTONE: ["R163"],
+};
+
+const MEDIDAS_LISTA = [
+  "275/80R22.5",
+  "215/75R17.5",
+  "295/80R22.5",
+  "235/75R17.5",
+];
+const EMPRESAS_LISTA = ["027", "028", "077"];
+const GARAGENS = [
+  { id: 1, nome: "SÃO FRANCISCO" },
+  { id: 2, nome: "VITORINO" },
+  { id: 3, nome: "BANDEIRANTES" },
+];
 
 function EnviarColeta() {
   const navigate = useNavigate();
+  const fileInputRef = useRef(null);
+  const [pneus, setPneus] = useState([]);
+  const [loading, setLoading] = useState(false);
+  const [ocrLoading, setOcrLoading] = useState(false);
 
-  // Estado inicial completo do cabeçalho
   const [cabecalho, setCabecalho] = useState({
     numeroNota: "",
     dataColeta: new Date().toISOString().split("T")[0],
-    id_garagem: 2, // Default: Vitorino (ID 2)
-    id_reformadora: 1, // Default: JBQ (ID 1)
+    id_garagem: 1,
+    id_reformadora: 1,
   });
 
-  const [pneus, setPneus] = useState([]);
-  const [loading, setLoading] = useState(false);
-
-  const obterPrecoPorMedida = (medida, motivo) => {
-    if (motivo === "RECUSADO" || motivo === "RECLAMAÇÃO") return 0;
-    if (motivo === "CONSERTO") return 100;
-
-    const tabelaReforma = {
-      "275/80R22.5": 525.0,
-      "215/75R17.5": 365.0,
-      "295/80R22.5": 525.0,
-    };
-    return tabelaReforma[medida] || 0;
+  // Retorna as opções de preço baseadas na medida
+  const getOpcoesPreco = (medida) => {
+    if (medida.includes("275")) return [525, 630];
+    if (medida.includes("215")) return [365];
+    return [525]; // Padrão para outras medidas
   };
 
-  const buscarPneuNoBanco = async (index, fogo) => {
-    if (!fogo) return;
-    try {
-      const { data, error } = await supabase
+  const adicionarLinhaManual = () => {
+    const medidaPadrao = "275/80R22.5";
+    setPneus([
+      ...pneus,
+      {
+        posicao: pneus.length + 1,
+        empresa: "027",
+        medida: medidaPadrao,
+        marca: "GOODYEAR",
+        desenho: "KMAX EXTREME",
+        fogo: "",
+        dot: "",
+        vida: 1,
+        motivo: "REFORMA",
+        preco: getOpcoesPreco(medidaPadrao)[0],
+      },
+    ]);
+  };
+
+  const processarDadosOCR = async (fogoList) => {
+    setOcrLoading(true);
+    const novosPneus = [];
+
+    for (const item of fogoList) {
+      if (item.length === 4 && novosPneus.length > 0) {
+        novosPneus[novosPneus.length - 1].dot = item;
+        continue;
+      }
+
+      const { data: pneuDb } = await supabase
         .from("pneus")
         .select("*")
-        .eq("numero_fogo", fogo.toUpperCase())
+        .eq("numero_fogo", item)
         .maybeSingle();
 
-      if (data) {
-        const novaLista = [...pneus];
-        novaLista[index] = {
-          ...novaLista[index],
-          medida: data.medida || novaLista[index].medida,
-          marca: data.marca || novaLista[index].marca,
-          desenho: data.desenho || novaLista[index].desenho,
-          dot: data.dot || "",
-          vida: data.vida || "1",
-          sulco: data.sulco_atual || "",
-          preco: obterPrecoPorMedida(
-            data.medida || novaLista[index].medida,
-            novaLista[index].motivo,
-          ),
-        };
-        setPneus(novaLista);
-      }
-    } catch (err) {
-      console.error("Erro ao buscar pneu:", err);
+      const medida = pneuDb?.medida || "275/80R22.5";
+
+      novosPneus.push({
+        posicao: pneus.length + novosPneus.length + 1,
+        empresa: pneuDb?.empresa || "027",
+        medida: medida,
+        marca: pneuDb?.marca || "GOODYEAR",
+        desenho: pneuDb?.desenho || "KMAX EXTREME",
+        fogo: item,
+        dot: pneuDb?.dot || "",
+        vida: pneuDb?.vida || 1,
+        motivo: "REFORMA",
+        preco: getOpcoesPreco(medida)[0],
+      });
     }
+    setPneus((prev) => [...prev, ...novosPneus]);
+    setOcrLoading(false);
   };
 
-  const formatarMoeda = (valor) => {
-    return valor.toLocaleString("pt-BR", {
-      style: "currency",
-      currency: "BRL",
-    });
-  };
-
-  const atualizarCabecalho = (campo, valor) => {
-    setCabecalho({ ...cabecalho, [campo]: valor });
-  };
-
-  const adicionarPneu = () => {
-    const padraoMedida = "275/80R22.5";
-    const padraoMotivo = "REFORMA";
-    const novoPneu = {
-      posicao: pneus.length + 1,
-      medida: padraoMedida,
-      marca: "GOODYEAR",
-      desenho: "LISO",
-      fogo: "",
-      dot: "",
-      vida: "1",
-      sulco: "",
-      motivo: padraoMotivo,
-      preco: obterPrecoPorMedida(padraoMedida, padraoMotivo),
-    };
-    setPneus([...pneus, novoPneu]);
+  const handleCameraChange = async (event) => {
+    const file = event.target.files[0];
+    if (!file) return;
+    const formData = new FormData();
+    formData.append("file", file);
+    setOcrLoading(true);
+    try {
+      const response = await fetch("http://localhost:8000/scan-pneu", {
+        method: "POST",
+        body: formData,
+      });
+      const data = await response.json();
+      if (data.status === "sucesso") await processarDadosOCR(data.fogo_list);
+    } catch (err) {
+      alert("Servidor Python offline.");
+    } finally {
+      setOcrLoading(false);
+    }
   };
 
   const atualizarPneu = (index, campo, valor) => {
     const novaLista = [...pneus];
-    const valorFormatado =
-      typeof valor === "string" ? valor.toUpperCase() : valor;
 
-    // Máscara simples para DOT (apenas 4 dígitos)
-    if (campo === "dot") {
-      novaLista[index][campo] = valor.replace(/\D/g, "").substring(0, 4);
+    if (campo === "vida") {
+      const v = parseInt(valor);
+      novaLista[index][campo] = v > 9 ? 9 : v < 0 ? 0 : v;
     } else {
-      novaLista[index][campo] = valorFormatado;
+      novaLista[index][campo] = valor;
     }
 
-    if (campo === "medida" || campo === "motivo") {
-      novaLista[index].preco = obterPrecoPorMedida(
-        novaLista[index].medida,
-        novaLista[index].motivo,
-      );
-    }
+    if (campo === "marca") novaLista[index].desenho = OPCOES_PNEUS[valor][0];
+    if (campo === "medida") novaLista[index].preco = getOpcoesPreco(valor)[0];
+
     setPneus(novaLista);
   };
 
-  const removerPneu = (index) => {
-    const filtrados = pneus.filter((_, i) => i !== index);
-    setPneus(filtrados.map((p, i) => ({ ...p, posicao: i + 1 })));
-  };
-
   const salvarColeta = async () => {
-    if (!cabecalho.numeroNota || pneus.length === 0) {
-      alert("Preencha a nota e adicione pneus.");
-      return;
-    }
+    if (!cabecalho.numeroNota || pneus.length === 0)
+      return alert("Verifique a nota e os pneus.");
     setLoading(true);
-
     try {
-      // 1. Cria a coleta (Cabeçalho)
-      const { data: coletaCriada, error: errColeta } = await supabase
+      const { data: coleta, error: errC } = await supabase
         .from("coletas")
         .insert([
           {
@@ -137,308 +170,302 @@ function EnviarColeta() {
         ])
         .select()
         .single();
+      if (errC) throw errC;
 
-      if (errColeta) throw errColeta;
-
-      // 2. Salva os pneus vinculados a essa coleta
       for (const p of pneus) {
-        // AQUI ESTAVA O ERRO: Adicionamos os campos que faltavam abaixo
         await supabase.from("itens_coleta").insert([
           {
-            id_coleta: coletaCriada.id,
-            numero_fogo: p.fogo,
-            medida: p.medida, // Enviando Medida
-            marca: p.marca, // Enviando Marca
-            modelo: p.desenho, // Enviando o que você chama de Desenho como Modelo
-            dot: p.dot, // Enviando DOT
-            vida: p.vida, // Enviando Vida
-            sulco: p.sulco, // Enviando Sulco
-            valor_reforma: p.preco,
-            motivo_saida: p.motivo,
-            desenho: p.desenho, // Mantendo desenho por compatibilidade
-            status_item: "NA REFORMADORA",
-          },
-        ]);
-
-        // 3. Atualiza ou Cria o pneu na tabela mestre de pneus (Estoque/Histórico)
-        await supabase.from("pneus").upsert(
-          {
-            empresa: "SUA_EMPRESA",
+            id_coleta: coleta.id,
             numero_fogo: p.fogo,
             medida: p.medida,
             marca: p.marca,
             dot: p.dot,
             vida: p.vida,
-            sulco_atual: parseFloat(p.sulco) || 0,
+            valor_reforma: p.preco,
+            motivo_saida: p.motivo,
+            desenho: p.desenho,
+            status_item: "NA REFORMADORA",
+            empresa: p.empresa,
+          },
+        ]);
+
+        await supabase.from("pneus").upsert(
+          {
+            empresa: p.empresa,
+            numero_fogo: p.fogo,
+            medida: p.medida,
+            marca: p.marca,
+            dot: p.dot,
+            vida: p.vida,
             desenho: p.desenho,
           },
           { onConflict: "empresa, numero_fogo" },
         );
       }
-
-      alert("Coleta salva com sucesso!");
+      alert("Sucesso!");
       navigate("/reformadora");
-    } catch (error) {
-      alert("Erro ao salvar: " + error.message);
+    } catch (e) {
+      alert(e.message);
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 p-6 md:p-12 font-sans text-slate-900">
-      <div className="max-w-[1850] mx-auto">
-        <div className="flex justify-between items-center mb-10">
+    <div className="min-h-screen bg-slate-50 p-4">
+      <div className="max-w-full mx-auto">
+        <div className="flex justify-between items-center mb-6">
           <button
-            onClick={() => navigate("/reformadora")}
-            className="flex items-center gap-3 text-slate-400 hover:text-slate-800 font-black uppercase text-sm transition-all"
+            onClick={() => navigate(-1)}
+            className="text-slate-500 font-bold text-xs flex items-center gap-2"
           >
-            <ArrowLeft size={20} /> Voltar ao Painel
+            <ArrowLeft size={16} /> VOLTAR
           </button>
-          <div className="flex gap-6">
+          <div className="flex gap-2">
+            <input
+              type="file"
+              ref={fileInputRef}
+              onChange={handleCameraChange}
+              className="hidden"
+              accept="image/*"
+              capture="environment"
+            />
             <button
-              onClick={adicionarPneu}
-              className="bg-white border-2 border-blue-600 text-blue-600 font-black px-8 py-4 rounded-2xl hover:bg-blue-50 transition-all uppercase text-sm flex items-center gap-3 shadow-sm"
+              onClick={() => fileInputRef.current.click()}
+              className="bg-emerald-600 text-white px-4 py-2 rounded-lg font-bold flex items-center gap-2"
             >
-              <Plus size={22} /> Adicionar Pneu
+              {ocrLoading ? (
+                <Loader2 className="animate-spin" size={18} />
+              ) : (
+                <Camera size={18} />
+              )}{" "}
+              ESCANEAR
             </button>
             <button
               onClick={salvarColeta}
-              disabled={loading}
-              className="bg-blue-600 hover:bg-blue-700 text-white font-black px-10 py-4 rounded-2xl shadow-xl flex items-center gap-3 uppercase text-sm transition-all"
+              className="bg-blue-600 text-white px-4 py-2 rounded-lg font-bold flex items-center gap-2"
             >
               {loading ? (
-                <Loader2 className="animate-spin" size={22} />
+                <Loader2 className="animate-spin" size={18} />
               ) : (
-                <Save size={22} />
-              )}
-              {loading ? "Salvando..." : "Finalizar Coleta"}
+                <Save size={18} />
+              )}{" "}
+              FINALIZAR
             </button>
           </div>
         </div>
 
-        {/* Cabeçalho */}
-        <div className="bg-white p-10 rounded-[3rem] border border-slate-200 shadow-sm mb-10">
-          <h1 className="text-2xl font-black text-slate-800 uppercase mb-8">
-            Nova Guia de Saída
-          </h1>
-          <div className="grid grid-cols-1 md:grid-cols-4 gap-10">
-            <div className="flex flex-col gap-3">
-              <label className="text-xs font-black text-slate-400 uppercase">
-                Nº Nota
-              </label>
-              <input
-                type="text"
-                value={cabecalho.numeroNota}
-                onChange={(e) =>
-                  atualizarCabecalho("numeroNota", e.target.value.toUpperCase())
-                }
-                className="bg-slate-50 border-2 border-slate-100 p-4 rounded-2xl focus:border-blue-500 outline-none font-bold text-lg"
-              />
-            </div>
-            <div className="flex flex-col gap-3">
-              <label className="text-xs font-black text-slate-400 uppercase">
-                Data
-              </label>
-              <input
-                type="date"
-                value={cabecalho.dataColeta}
-                onChange={(e) =>
-                  atualizarCabecalho("dataColeta", e.target.value)
-                }
-                className="bg-slate-50 border-2 border-slate-100 p-4 rounded-2xl focus:border-blue-500 outline-none font-bold text-lg"
-              />
-            </div>
-            <div className="flex flex-col gap-3">
-              <label className="text-xs font-black text-slate-400 uppercase">
-                Garagem
-              </label>
-              <select
-                value={cabecalho.id_garagem}
-                onChange={(e) =>
-                  atualizarCabecalho("id_garagem", e.target.value)
-                }
-                className="bg-slate-50 border-2 border-slate-100 p-4 rounded-2xl focus:border-blue-500 outline-none font-bold text-lg"
-              >
-                <option value={2}>VITORINO</option>
-                <option value={3}>BANDEIRANTES</option>
-                <option value={1}>SÃO FRANCISCO</option>
-              </select>
-            </div>
-            <div className="flex flex-col gap-3">
-              <label className="text-xs font-black text-slate-400 uppercase">
-                Reformadora
-              </label>
-              <select
-                value={cabecalho.id_reformadora}
-                onChange={(e) =>
-                  atualizarCabecalho("id_reformadora", e.target.value)
-                }
-                className="bg-slate-50 border-2 border-slate-100 p-4 rounded-2xl focus:border-blue-500 outline-none font-bold text-lg text-blue-600"
-              >
-                <option value={1}>JBQ PNEUS</option>
-                <option value={2}>JACAR</option>
-                <option value={3}>ALVORADA</option>
-              </select>
-            </div>
+        {/* Cabeçalho Ajustado */}
+        <div className="bg-white p-6 rounded-xl shadow-sm border mb-4 grid grid-cols-1 md:grid-cols-3 gap-6">
+          <div className="flex flex-col">
+            <label className="text-[10px] font-bold text-slate-400 uppercase mb-1">
+              Nº Nota / Coleta
+            </label>
+            <input
+              type="text"
+              value={cabecalho.numeroNota}
+              onChange={(e) =>
+                setCabecalho({
+                  ...cabecalho,
+                  numeroNota: e.target.value.toUpperCase(),
+                })
+              }
+              className="font-bold outline-none text-blue-600 border-b focus:border-blue-400 pb-1"
+              placeholder="DIGITE O NÚMERO"
+            />
+          </div>
+          <div className="flex flex-col">
+            <label className="text-[10px] font-bold text-slate-400 uppercase mb-1">
+              Data Coleta
+            </label>
+            <input
+              type="date"
+              value={cabecalho.dataColeta}
+              onChange={(e) =>
+                setCabecalho({ ...cabecalho, dataColeta: e.target.value })
+              }
+              className="font-bold outline-none border-b focus:border-blue-400 pb-1"
+            />
+          </div>
+          <div className="flex flex-col">
+            <label className="text-[10px] font-bold text-slate-400 uppercase mb-1">
+              Garagem Origem
+            </label>
+            <select
+              value={cabecalho.id_garagem}
+              onChange={(e) =>
+                setCabecalho({ ...cabecalho, id_garagem: e.target.value })
+              }
+              className="font-bold outline-none border-b focus:border-blue-400 pb-1 bg-transparent"
+            >
+              {GARAGENS.map((g) => (
+                <option key={g.id} value={g.id}>
+                  {g.nome}
+                </option>
+              ))}
+            </select>
           </div>
         </div>
 
         {/* Tabela */}
-        <div className="bg-white rounded-[3rem] border border-slate-200 shadow-2xl overflow-hidden">
-          <table className="w-full text-left border-collapse">
-            <thead>
-              <tr className="bg-slate-900 text-slate-400 font-black text-xs uppercase">
-                <th className="p-6 text-center w-20">Pos</th>
-                <th className="p-6">Medida</th>
-                <th className="p-6">Marca</th>
-                <th className="p-6">Desenho</th>
-                <th className="p-6 text-center text-blue-200">Nº Fogo</th>
-                <th className="p-6 text-center">Dot</th>
-                <th className="p-6 text-center">Vida</th>
-                <th className="p-6 text-center">Sulco</th>
-                <th className="p-6">Motivo</th>
-                <th className="p-6 text-right">Preço</th>
-                <th className="p-6"></th>
+        <div className="bg-white rounded-xl shadow-sm border overflow-x-auto">
+          <table className="w-full text-left">
+            <thead className="bg-slate-100 text-[9px] font-bold text-slate-500 uppercase border-b">
+              <tr>
+                <th className="p-3">Empresa</th>
+                <th className="p-3">Medida</th>
+                <th className="p-3">Marca</th>
+                <th className="p-3">Desenho</th>
+                <th className="p-3">Nº Fogo</th>
+                <th className="p-3">Dot</th>
+                <th className="p-3">Vida</th>
+                <th className="p-3">Serviço</th>
+                <th className="p-3 text-right">Preço</th>
+                <th className="p-3"></th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100">
-              {pneus.map((pneu, index) => (
-                <tr
-                  key={index}
-                  className="hover:bg-blue-50/40 transition-colors"
-                >
-                  <td className="p-5 text-center font-black text-slate-300">
-                    {pneu.posicao}
-                  </td>
-                  <td className="p-4">
+            <tbody className="divide-y text-xs">
+              {pneus.map((p, i) => (
+                <tr key={i} className="hover:bg-slate-50">
+                  <td className="p-2">
                     <select
-                      value={pneu.medida}
+                      value={p.empresa}
                       onChange={(e) =>
-                        atualizarPneu(index, "medida", e.target.value)
+                        atualizarPneu(i, "empresa", e.target.value)
                       }
-                      className="w-full bg-transparent font-bold outline-none"
+                      className="p-1 border rounded w-20 outline-none"
                     >
-                      <option value="275/80R22.5">275/80R22.5</option>
-                      <option value="215/75R17.5">215/75R17.5</option>
-                      <option value="295/80R22.5">295/80R22.5</option>
+                      {EMPRESAS_LISTA.map((e) => (
+                        <option key={e} value={e}>
+                          {e}
+                        </option>
+                      ))}
                     </select>
                   </td>
-                  <td className="p-4">
-                    <input
-                      type="text"
-                      value={pneu.marca}
-                      onChange={(e) =>
-                        atualizarPneu(index, "marca", e.target.value)
-                      }
-                      className="w-full bg-transparent font-bold outline-none uppercase"
-                    />
-                  </td>
-                  <td className="p-4">
-                    <input
-                      type="text"
-                      value={pneu.desenho}
-                      onChange={(e) =>
-                        atualizarPneu(index, "desenho", e.target.value)
-                      }
-                      className="w-full bg-transparent font-black text-blue-600 outline-none uppercase"
-                    />
-                  </td>
-                  <td className="p-4">
-                    <input
-                      type="text"
-                      value={pneu.fogo}
-                      onBlur={(e) => buscarPneuNoBanco(index, e.target.value)}
-                      onChange={(e) =>
-                        atualizarPneu(index, "fogo", e.target.value)
-                      }
-                      className="w-full bg-blue-50 p-3 rounded-xl font-black text-blue-700 text-center outline-none"
-                    />
-                  </td>
-                  <td className="p-4 text-center">
-                    <input
-                      type="text"
-                      value={pneu.dot}
-                      onChange={(e) =>
-                        atualizarPneu(index, "dot", e.target.value)
-                      }
-                      className="w-16 bg-slate-50 rounded-lg p-2 text-center font-bold outline-none border border-slate-100"
-                      placeholder="0000"
-                    />
-                  </td>
-                  <td className="p-4 text-center">
-                    <input
-                      type="number"
-                      value={pneu.vida}
-                      onChange={(e) =>
-                        atualizarPneu(index, "vida", e.target.value)
-                      }
-                      className="w-14 bg-slate-50 rounded-lg p-2 text-center font-bold outline-none border border-slate-100"
-                    />
-                  </td>
-                  <td className="p-4 text-center">
-                    <input
-                      type="number"
-                      value={pneu.sulco}
-                      onChange={(e) =>
-                        atualizarPneu(index, "sulco", e.target.value)
-                      }
-                      className="w-16 bg-slate-50 rounded-lg p-2 text-center font-bold outline-none border border-slate-100"
-                      placeholder="mm"
-                    />
-                  </td>
-                  <td className="p-4">
+                  <td className="p-2">
                     <select
-                      value={pneu.motivo}
+                      value={p.medida}
                       onChange={(e) =>
-                        atualizarPneu(index, "motivo", e.target.value)
+                        atualizarPneu(i, "medida", e.target.value)
                       }
-                      className="w-full bg-transparent font-black text-xs outline-none"
+                      className="p-1 border rounded w-32 outline-none"
+                    >
+                      {MEDIDAS_LISTA.map((m) => (
+                        <option key={m} value={m}>
+                          {m}
+                        </option>
+                      ))}
+                    </select>
+                  </td>
+                  <td className="p-2">
+                    <select
+                      value={p.marca}
+                      onChange={(e) =>
+                        atualizarPneu(i, "marca", e.target.value)
+                      }
+                      className="p-1 border rounded w-28 font-semibold outline-none"
+                    >
+                      {Object.keys(OPCOES_PNEUS).map((m) => (
+                        <option key={m} value={m}>
+                          {m}
+                        </option>
+                      ))}
+                    </select>
+                  </td>
+                  <td className="p-2">
+                    <select
+                      value={p.desenho}
+                      onChange={(e) =>
+                        atualizarPneu(i, "desenho", e.target.value)
+                      }
+                      className="p-1 border rounded w-36 outline-none"
+                    >
+                      {OPCOES_PNEUS[p.marca]?.map((d) => (
+                        <option key={d} value={d}>
+                          {d}
+                        </option>
+                      ))}
+                    </select>
+                  </td>
+                  <td className="p-2">
+                    <input
+                      type="text"
+                      value={p.fogo}
+                      onChange={(e) => atualizarPneu(i, "fogo", e.target.value)}
+                      className="bg-blue-50 text-blue-700 font-bold p-1 rounded w-24 text-center outline-none ring-1 ring-blue-100"
+                    />
+                  </td>
+                  <td className="p-2">
+                    <input
+                      type="text"
+                      value={p.dot}
+                      onChange={(e) => atualizarPneu(i, "dot", e.target.value)}
+                      className="p-1 border rounded w-16 text-center outline-none"
+                      maxLength={4}
+                    />
+                  </td>
+                  <td className="p-2">
+                    <input
+                      type="number"
+                      value={p.vida}
+                      min="0"
+                      max="9"
+                      onChange={(e) => atualizarPneu(i, "vida", e.target.value)}
+                      className="p-1 border rounded w-12 text-center outline-none"
+                    />
+                  </td>
+                  <td className="p-2">
+                    <select
+                      value={p.motivo}
+                      onChange={(e) =>
+                        atualizarPneu(i, "motivo", e.target.value)
+                      }
+                      className="p-1 border rounded w-28 bg-slate-50 font-bold outline-none"
                     >
                       <option value="REFORMA">REFORMA</option>
                       <option value="CONSERTO">CONSERTO</option>
-                      <option value="RECUSADO">RECUSADO</option>
-                      <option value="RECLAMAÇÃO">RECLAMAÇÃO</option>
                     </select>
                   </td>
-                  <td className="p-4 text-right font-mono font-black text-emerald-600">
-                    {formatarMoeda(pneu.preco)}
-                  </td>
-                  <td className="p-4 text-center">
-                    <button
-                      onClick={() => removerPneu(index)}
-                      className="text-slate-300 hover:text-red-500 transition-colors"
+                  <td className="p-2">
+                    <select
+                      value={p.preco}
+                      onChange={(e) =>
+                        atualizarPneu(i, "preco", parseFloat(e.target.value))
+                      }
+                      className="p-1 border rounded w-24 text-right font-bold text-emerald-600 outline-none"
                     >
-                      <Trash2 size={20} />
+                      {getOpcoesPreco(p.medida).map((pr) => (
+                        <option key={pr} value={pr}>
+                          {pr.toLocaleString("pt-BR", {
+                            style: "currency",
+                            currency: "BRL",
+                          })}
+                        </option>
+                      ))}
+                    </select>
+                  </td>
+                  <td className="p-2">
+                    <button
+                      onClick={() =>
+                        setPneus(pneus.filter((_, idx) => idx !== i))
+                      }
+                      className="text-slate-300 hover:text-red-500"
+                    >
+                      <Trash2 size={16} />
                     </button>
                   </td>
                 </tr>
               ))}
             </tbody>
           </table>
-        </div>
 
-        {/* Rodapé Resumo */}
-        {pneus.length > 0 && (
-          <div className="mt-10 flex justify-between items-center bg-slate-900 p-12 rounded-[3.5rem] text-white shadow-2xl">
-            <div>
-              <p className="text-xs font-black text-slate-500 uppercase tracking-widest">
-                Resumo
-              </p>
-              <h2 className="text-xl font-bold">
-                {pneus.length} pneus selecionados
-              </h2>
-            </div>
-            <div className="text-right">
-              <p className="text-xs font-black text-slate-500 uppercase tracking-widest">
-                Total Estimado
-              </p>
-              <h2 className="text-6xl font-black text-emerald-400">
-                {formatarMoeda(pneus.reduce((acc, p) => acc + p.preco, 0))}
-              </h2>
-            </div>
-          </div>
-        )}
+          <button
+            onClick={adicionarLinhaManual}
+            className="w-full p-4 bg-slate-50 text-slate-500 font-bold text-[10px] flex items-center justify-center gap-2 hover:bg-slate-100 border-t"
+          >
+            <PlusCircle size={14} /> ADICIONAR PNEU MANUALMENTE
+          </button>
+        </div>
       </div>
     </div>
   );

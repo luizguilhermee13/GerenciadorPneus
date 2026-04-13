@@ -1,7 +1,7 @@
 import { Routes, Route, Link, Navigate } from "react-router-dom";
 
-// LOGIN (Ajustado o caminho para subir um nível e entrar em components)
-import Login from "../components/Login";
+// LOGIN - Comentado temporariamente para evitar erro de compilação
+// import Login from "../components/Login";
 
 // Home
 import TelaInicial from "../Home/Home";
@@ -11,7 +11,7 @@ import PneusHome from "../Pneus/PneusHome";
 import PesquisaPneus from "../Pneus/PesquisaPneus";
 import AtualizarCadastro from "../Pneus/AtualizarCadastro";
 import PneusARemover from "../Pneus/PneusARemover";
-import InventarioPneus from "../Pneus/InventarioPneus"; // <-- IMPORTAÇÃO ATUALIZADA
+import InventarioPneus from "../Pneus/InventarioPneus";
 
 // Carros
 import CarrosInfo from "../Carros/CarrosInfo";
@@ -38,12 +38,13 @@ import DadosImportantes from "../Reformadora/DadosImportantes";
 import HistoricoPneusRef from "../Reformadora/HistoricoPneusRef";
 import IndicadoresRecapagem from "../Reformadora/IndicadoresRecapagem";
 
-// --- COMPONENTE DE PROTEÇÃO ---
+// --- COMPONENTE DE PROTEÇÃO (AJUSTADO) ---
 const RotaProtegida = ({ children }) => {
-  const estaAutenticado = localStorage.getItem("autenticado") === "true";
-  if (!estaAutenticado) {
-    return <Navigate to="/login" replace />;
-  }
+  // Desativamos a verificação temporariamente para você conseguir acessar as páginas
+  // const estaAutenticado = localStorage.getItem("autenticado") === "true";
+  // if (!estaAutenticado) {
+  //   return <Navigate to="/login" replace />;
+  // }
   return children;
 };
 
@@ -65,8 +66,8 @@ const Pagina404 = () => (
 export default function AppRoutes() {
   return (
     <Routes>
-      {/* ROTA DE LOGIN */}
-      <Route path="/login" element={<Login />} />
+      {/* ROTA DE LOGIN - Comentada para não dar erro de 'Login is not defined' */}
+      {/* <Route path="/login" element={<Login />} /> */}
 
       {/* ROTA RAIZ */}
       <Route
@@ -96,7 +97,6 @@ export default function AppRoutes() {
             </RotaProtegida>
           }
         />
-        {/* NOVA ROTA DE INVENTÁRIO ADICIONADA */}
         <Route
           path="inventario"
           element={

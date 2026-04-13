@@ -8,7 +8,6 @@ function AtualizarColeta() {
   const [loading, setLoading] = useState(false);
   const [busca, setBusca] = useState("");
   const [edicoesItens, setEdicoesItens] = useState({});
-
   const [entregaInfo, setEntregaInfo] = useState({
     dataEntrega: new Date().toISOString().split("T")[0],
     garagemDestino: "2",
@@ -23,167 +22,127 @@ function AtualizarColeta() {
       setLoading(true);
       const { data, error } = await supabase
         .from("itens_coleta")
-        .select(
-          `
-          *,
-          coletas (numero_nota, data_envio, id_reformadora)
-        `,
-        )
+        .select(`*, coletas (numero_nota, data_envio)`)
         .eq("status_item", "NA REFORMADORA");
-
       if (error) throw error;
       setItensPendentes(data || []);
     } catch (err) {
-      console.error("Erro ao buscar dados:", err);
+      console.error(err);
     } finally {
       setLoading(false);
     }
   };
 
-  const toggleSelecao = (id) => {
-    setSelecionados((prev) =>
-      prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id],
-    );
+  const aplicarRegrasAutomaticas = (item, motivo) => {
+    let sulco = 0;
+    let valor = 0;
+
+    if (motivo === "REFORMA") {
+      sulco = 15;
+      valor = item.medida?.includes("215") ? 365 : 525;
+    } else if (motivo === "CONSERTO") {
+      sulco = 7;
+      valor = 100; // Alterado de 120 para 100 conforme solicitado
+    } else if (motivo === "RECUSADO") {
+      sulco = 0;
+      valor = 0;
+    }
+
+    return { sulco, valor };
   };
 
-  const selecionarTodos = () => {
-    if (selecionados.length === itensFiltrados.length) setSelecionados([]);
-    else setSelecionados(itensFiltrados.map((i) => i.id));
+  const toggleSelecao = (item) => {
+    const isSelected = selecionados.includes(item.id);
+    if (!isSelected) {
+      const motivoPadrao =
+        edicoesItens[item.id]?.motivo || item.motivo_saida || "REFORMA";
+      const regras = aplicarRegrasAutomaticas(item, motivoPadrao);
+      setEdicoesItens((prev) => ({
+        ...prev,
+        [item.id]: { ...prev[item.id], motivo: motivoPadrao, ...regras },
+      }));
+      setSelecionados([...selecionados, item.id]);
+    } else {
+      setSelecionados(selecionados.filter((id) => id !== item.id));
+    }
   };
 
   const atualizarEdicaoLocal = (id, campo, valor) => {
+    const item = itensPendentes.find((i) => i.id === id);
     setEdicoesItens((prev) => {
-      const novoEstado = {
-        ...prev,
-        [id]: { ...prev[id], [campo]: valor },
-      };
-
-      // Se marcar como RECUSADO, zera o valor automaticamente
-      if (campo === "motivo" && valor === "RECUSADO") {
-        novoEstado[id].valor = 0;
+      const novoEstado = { ...prev, [id]: { ...prev[id], [campo]: valor } };
+      if (campo === "motivo") {
+        const regras = aplicarRegrasAutomaticas(item, valor);
+        novoEstado[id] = { ...novoEstado[id], ...regras };
       }
       return novoEstado;
     });
   };
 
   const confirmarEntrega = async () => {
-    if (selecionados.length === 0) return alert("Selecione ao menos um pneu!");
-
-    const confirmar = window.confirm(
-      `Confirmar entrega de ${selecionados.length} pneus?`,
-    );
-    if (!confirmar) return;
+    if (!selecionados.length) return alert("Selecione ao menos um pneu!");
+    if (!window.confirm(`Confirmar retorno de ${selecionados.length} pneus?`))
+      return;
 
     setLoading(true);
-
     try {
       for (const id of selecionados) {
         const itemOriginal = itensPendentes.find((i) => i.id === id);
-        if (!itemOriginal) continue;
-
         const edicao = edicoesItens[id] || {};
-
-        const valorFinal =
-          edicao.valor !== undefined
-            ? parseFloat(edicao.valor)
-            : itemOriginal.valor_reforma || 0;
-        const sulcoFinal =
-          edicao.sulco !== undefined
-            ? parseFloat(edicao.sulco)
-            : itemOriginal.sulco || 0;
-
-        const { error: errorItem } = await supabase
+        const { error } = await supabase
           .from("itens_coleta")
           .update({
             status_item: "ENTREGUE",
             data_entrega: entregaInfo.dataEntrega,
-            motivo_saida:
-              edicao.motivo || itemOriginal.motivo_saida || "REFORMA",
-            valor_reforma: isNaN(valorFinal) ? 0 : valorFinal,
-            sulco: isNaN(sulcoFinal) ? 0 : sulcoFinal,
-            // Agora enviando o destino para o centro de custo
-            destino_pneu: entregaInfo.garagemDestino || "ESTOQUE GERAL",
+            motivo_saida: edicao.motivo || itemOriginal.motivo_saida,
+            valor_reforma: edicao.valor ?? itemOriginal.valor_reforma,
+            sulco: edicao.sulco ?? itemOriginal.sulco,
+            destino_pneu: entregaInfo.garagemDestino,
           })
           .eq("id", id);
-
-        if (errorItem) throw errorItem;
+        if (error) throw error;
       }
-
-      // ... lógica de fechar a coleta pai (permanece igual)
-      const idsColetasAfetadas = [
-        ...new Set(
-          selecionados
-            .map((id) => itensPendentes.find((i) => i.id === id)?.id_coleta)
-            .filter(Boolean),
-        ),
-      ];
-
-      for (const idColeta of idsColetasAfetadas) {
-        const { data: restantes } = await supabase
-          .from("itens_coleta")
-          .select("id")
-          .eq("id_coleta", idColeta)
-          .eq("status_item", "NA REFORMADORA");
-
-        if (restantes && restantes.length === 0) {
-          await supabase
-            .from("coletas")
-            .update({ status: "CONCLUÍDA" })
-            .eq("id", idColeta);
-        }
-      }
-
-      alert("Pneus entregues e destinos registrados para Centro de Custo!");
-      setSelecionados([]);
-      setEdicoesItens({});
+      alert("Sucesso!");
       buscarPendentes();
+      setSelecionados([]);
     } catch (err) {
-      alert(
-        "Erro na operação: Verifique se a coluna 'destino_pneu' foi criada no banco. Detalhes: " +
-          err.message,
-      );
+      alert(err.message);
     } finally {
       setLoading(false);
     }
   };
 
-  const itensFiltrados = itensPendentes.filter((i) =>
-    i.numero_fogo?.toLowerCase().includes(busca.toLowerCase()),
+  const itensFiltrados = itensPendentes.filter(
+    (i) =>
+      i.numero_fogo?.toLowerCase().includes(busca.toLowerCase()) ||
+      i.coletas?.numero_nota?.toLowerCase().includes(busca.toLowerCase()),
   );
 
   return (
-    <div className="p-6 bg-slate-50 min-h-screen font-sans text-slate-900">
-      <div className="max-w-[1600px] mx-auto">
-        <div className="bg-white p-8 rounded-[2rem] shadow-sm border border-slate-200 mb-8 flex flex-wrap items-end gap-6">
-          <div className="flex-1 min-w-[300px]">
-            <h1 className="text-2xl font-black uppercase mb-2 text-blue-600">
-              Atualizar Retorno
+    <div className="p-6 bg-slate-100 min-h-screen font-sans">
+      <div className="max-w-[1400px] mx-auto">
+        {/* Header Profissional */}
+        <div className="bg-white p-5 rounded-3xl shadow-sm border border-slate-200 mb-6 flex flex-wrap justify-between items-center gap-4">
+          <div>
+            <h1 className="text-2xl font-black text-slate-800 tracking-tight">
+              RETORNO DE COLETA
             </h1>
-            <p className="text-slate-400 text-xs font-bold uppercase">
-              Ajuste o motivo, preço e sulco antes de confirmar
+            <p className="text-slate-400 text-xs font-bold uppercase tracking-wider">
+              Gestão de pneus em reformadora
             </p>
           </div>
 
-          <div className="flex flex-col gap-2">
-            <label className="text-[10px] font-black text-slate-400 uppercase">
-              Data Recebimento
-            </label>
+          <div className="flex items-center gap-3 bg-slate-50 p-2 rounded-2xl border">
             <input
               type="date"
-              className="bg-slate-50 border-2 border-slate-100 p-3 rounded-xl font-bold outline-none"
+              className="bg-white border border-slate-200 p-2 rounded-xl font-bold text-xs outline-none focus:ring-2 ring-blue-500/20"
               value={entregaInfo.dataEntrega}
               onChange={(e) =>
                 setEntregaInfo({ ...entregaInfo, dataEntrega: e.target.value })
               }
             />
-          </div>
-
-          <div className="flex flex-col gap-2">
-            <label className="text-[10px] font-black text-slate-400 uppercase">
-              Destino (Garagem)
-            </label>
             <select
-              className="bg-slate-50 border-2 border-slate-100 p-3 rounded-xl font-bold outline-none"
+              className="bg-white border border-slate-200 p-2 rounded-xl font-bold text-xs outline-none focus:ring-2 ring-blue-500/20"
               value={entregaInfo.garagemDestino}
               onChange={(e) =>
                 setEntregaInfo({
@@ -192,105 +151,101 @@ function AtualizarColeta() {
                 })
               }
             >
-              <option value="1">SÃO FRANCISCO </option>
-              <option value="2">VITORINO </option>
-              <option value="3">BANDEIRANTES </option>
-              <option value="SUCATA">PILHA DE SUCATEADO</option>
+              <option value="1">SÃO FRANCISCO</option>
+              <option value="2">VITORINO</option>
+              <option value="3">BANDEIRANTES</option>
+              <option value="SUCATA">PILHA SUCATA</option>
             </select>
+            <button
+              onClick={confirmarEntrega}
+              disabled={loading || !selecionados.length}
+              className="bg-blue-600 hover:bg-blue-700 disabled:bg-slate-300 text-white font-black px-6 py-2.5 rounded-xl flex items-center gap-2 uppercase text-xs transition-all shadow-lg shadow-blue-500/20"
+            >
+              {loading ? (
+                <Loader2 className="animate-spin" size={16} />
+              ) : (
+                <Save size={16} />
+              )}
+              Receber ({selecionados.length})
+            </button>
           </div>
-
-          <button
-            onClick={confirmarEntrega}
-            disabled={loading || selecionados.length === 0}
-            className="bg-blue-600 hover:bg-blue-700 disabled:bg-slate-200 text-white font-black px-10 py-4 rounded-2xl transition-all flex items-center gap-3 uppercase text-sm"
-          >
-            {loading ? (
-              <Loader2 className="animate-spin" />
-            ) : (
-              <Save size={20} />
-            )}
-            Confirmar Recebimento ({selecionados.length})
-          </button>
         </div>
 
-        <div className="mb-6 flex items-center bg-white px-6 py-4 rounded-2xl border border-slate-200 shadow-sm gap-4">
-          <Search className="text-slate-300" />
+        {/* Busca */}
+        <div className="mb-6 relative group">
+          <Search
+            className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-blue-500 transition-colors"
+            size={20}
+          />
           <input
             type="text"
-            placeholder="PESQUISAR Nº FOGO..."
-            className="flex-1 outline-none font-bold uppercase text-sm"
+            placeholder="Buscar por número de fogo ou nota de coleta..."
+            className="w-full bg-white border border-slate-200 py-4 pl-12 pr-4 rounded-2xl shadow-sm outline-none focus:ring-4 ring-blue-500/10 font-medium transition-all"
             value={busca}
             onChange={(e) => setBusca(e.target.value)}
           />
-          <button
-            onClick={selecionarTodos}
-            className="text-[10px] font-black text-blue-600 uppercase hover:underline"
-          >
-            {selecionados.length === itensFiltrados.length
-              ? "Desmarcar Todos"
-              : "Selecionar Todos"}
-          </button>
         </div>
 
-        <div className="bg-white rounded-[2rem] border border-slate-200 shadow-sm overflow-hidden">
+        {/* Tabela Estilizada */}
+        <div className="bg-white rounded-3xl border border-slate-200 shadow-xl overflow-hidden">
           <table className="w-full text-left border-collapse">
             <thead>
-              <tr className="bg-slate-900 text-slate-400 font-black text-[10px] uppercase">
-                <th className="p-5 w-16 text-center">Sel.</th>
-                <th className="p-5">Pneu</th>
-                <th className="p-5">Nota</th>
-                <th className="p-5">Motivo Saída</th>
-                <th className="p-5">Valor Final</th>
-                <th className="p-5 text-center">Sulco (mm)</th>
+              <tr className="bg-slate-50 text-slate-500 font-bold uppercase text-[10px] tracking-widest border-b border-slate-100">
+                <th className="px-6 py-4 w-16 text-center">Sel.</th>
+                <th className="px-6 py-4">
+                  Informações do Pneu (Fogo / DOT / Medida / Nota)
+                </th>
+                <th className="px-6 py-4 w-40 text-center">Motivo</th>
+                <th className="px-6 py-4 w-44 text-center">Valor Total</th>
+                <th className="px-6 py-4 w-28 text-center">Sulco (mm)</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100">
+            <tbody className="divide-y divide-slate-50">
               {itensFiltrados.map((item) => {
                 const isSelected = selecionados.includes(item.id);
-                const valorAtual =
-                  edicoesItens[item.id]?.valor ?? item.valor_reforma ?? "";
-                const motivoAtual =
-                  edicoesItens[item.id]?.motivo ??
-                  item.motivo_saida ??
-                  "REFORMA";
-                const sulcoAtual =
-                  edicoesItens[item.id]?.sulco ?? item.sulco ?? "";
+                const edicao = edicoesItens[item.id] || {};
+                const motivo = edicao.motivo || item.motivo_saida || "REFORMA";
+                const valor = edicao.valor ?? item.valor_reforma;
+                const sulco = edicao.sulco ?? item.sulco;
 
                 return (
                   <tr
                     key={item.id}
-                    className={`transition-all ${isSelected ? "bg-blue-50/40" : "hover:bg-slate-50"}`}
+                    className={`transition-colors ${isSelected ? "bg-blue-50/40" : "hover:bg-slate-50/80"}`}
                   >
                     <td
-                      className="p-5 text-center"
-                      onClick={() => toggleSelecao(item.id)}
+                      className="px-6 py-4 text-center cursor-pointer"
+                      onClick={() => toggleSelecao(item)}
                     >
                       {isSelected ? (
-                        <CheckSquare
-                          className="text-blue-600 mx-auto"
-                          size={24}
-                        />
+                        <div className="bg-blue-600 rounded-lg p-1 inline-block">
+                          <CheckSquare className="text-white" size={18} />
+                        </div>
                       ) : (
-                        <Square className="text-slate-200 mx-auto" size={24} />
+                        <Square className="text-slate-300 mx-auto" size={22} />
                       )}
                     </td>
-                    <td className="p-5">
-                      <div className="flex flex-col">
-                        <span className="font-black text-slate-700 text-lg">
+                    <td className="px-6 py-4">
+                      <div className="flex items-center gap-3">
+                        <span className="font-black text-slate-700 text-base">
                           {item.numero_fogo}
                         </span>
-                        <span className="text-[10px] font-bold text-slate-400 uppercase">
-                          {item.marca} | {item.medida}
+                        <div className="h-4 w-[1px] bg-slate-200 mx-1"></div>
+                        <span className="bg-amber-50 text-amber-700 px-2 py-1 rounded-md font-bold text-[10px] border border-amber-100">
+                          DOT: {item.dot || "---"}
+                        </span>
+                        <span className="text-slate-500 font-bold text-[11px]">
+                          {item.medida}
+                        </span>
+                        <span className="text-blue-600 font-black bg-blue-50 px-2 py-1 rounded-md text-[10px] border border-blue-100">
+                          Nº {item.coletas?.numero_nota || "S/N"}
                         </span>
                       </div>
                     </td>
-                    <td className="p-5 font-bold text-slate-400 text-xs">
-                      NF: {item.coletas?.numero_nota || "S/N"}
-                    </td>
-                    <td className="p-5">
+                    <td className="px-6 py-4">
                       <select
                         disabled={!isSelected}
-                        value={motivoAtual}
+                        value={motivo}
                         onChange={(e) =>
                           atualizarEdicaoLocal(
                             item.id,
@@ -298,41 +253,45 @@ function AtualizarColeta() {
                             e.target.value,
                           )
                         }
-                        className={`p-2 rounded-lg font-black text-[10px] uppercase border-2 outline-none ${motivoAtual === "RECUSADO" ? "border-red-200 text-red-600 bg-red-50" : "border-slate-100 text-blue-600"}`}
+                        className={`w-full p-2 border rounded-xl font-bold uppercase text-[10px] outline-none transition-all ${isSelected ? "bg-white border-blue-200 shadow-sm" : "bg-slate-50 border-transparent text-slate-400"}`}
                       >
                         <option value="REFORMA">REFORMA</option>
-                        <option value="RECUSADO">RECUSADO (SUCATA)</option>
-                        <option value="CONSERTO">APENAS CONSERTO</option>
+                        <option value="CONSERTO">CONSERTO</option>
+                        <option value="RECUSADO">RECUSADO</option>
                         <option value="RECLAMAÇÃO">RECLAMAÇÃO</option>
                       </select>
                     </td>
-                    <td className="p-5">
-                      <div className="flex items-center gap-1">
-                        <span className="text-xs font-bold text-slate-400">
-                          R$
-                        </span>
-                        <input
-                          type="number"
+                    <td className="px-6 py-4 text-center">
+                      {item.medida?.includes("275") && motivo === "REFORMA" ? (
+                        <select
                           disabled={!isSelected}
-                          className="w-24 p-2 font-mono font-black text-sm border-b-2 border-slate-100 outline-none focus:border-blue-500 disabled:bg-transparent"
-                          value={valorAtual}
+                          value={valor}
                           onChange={(e) =>
                             atualizarEdicaoLocal(
                               item.id,
                               "valor",
-                              e.target.value,
+                              parseFloat(e.target.value),
                             )
                           }
-                        />
-                      </div>
+                          className="w-full p-2 border border-emerald-200 rounded-xl text-emerald-600 font-black bg-emerald-50 text-xs outline-none"
+                        >
+                          <option value={525}>R$ 525,00</option>
+                          <option value={635}>R$ 635,00</option>
+                        </select>
+                      ) : (
+                        <div
+                          className={`font-black text-sm px-3 py-2 rounded-xl inline-block ${valor > 0 ? "text-emerald-600 bg-emerald-50" : "text-slate-400 bg-slate-100"}`}
+                        >
+                          R$ {parseFloat(valor || 0).toFixed(2)}
+                        </div>
+                      )}
                     </td>
-                    <td className="p-5 text-center">
-                      <div className="flex items-center justify-center gap-2">
+                    <td className="px-6 py-4 text-center">
+                      <div className="flex items-center justify-center gap-1">
                         <input
                           type="number"
                           disabled={!isSelected}
-                          className="w-16 p-2 text-center font-black text-sm border-b-2 border-slate-100 outline-none focus:border-blue-500 disabled:bg-transparent"
-                          value={sulcoAtual}
+                          value={sulco || ""}
                           onChange={(e) =>
                             atualizarEdicaoLocal(
                               item.id,
@@ -340,13 +299,11 @@ function AtualizarColeta() {
                               e.target.value,
                             )
                           }
+                          className={`w-14 p-2 text-center font-black rounded-xl text-sm transition-all ${isSelected ? "bg-white border border-blue-200 shadow-inner" : "bg-transparent border-transparent text-slate-400"}`}
                         />
                         <span className="text-[10px] font-bold text-slate-400 uppercase">
                           mm
                         </span>
-                      </div>
-                      <div className="text-[9px] text-slate-300 mt-1 uppercase font-bold">
-                        Anterior: {item.sulco}mm
                       </div>
                     </td>
                   </tr>
@@ -354,6 +311,14 @@ function AtualizarColeta() {
               })}
             </tbody>
           </table>
+
+          {itensFiltrados.length === 0 && (
+            <div className="p-20 text-center">
+              <p className="text-slate-400 font-bold uppercase tracking-widest text-xs">
+                Nenhum pneu pendente encontrado
+              </p>
+            </div>
+          )}
         </div>
       </div>
     </div>
