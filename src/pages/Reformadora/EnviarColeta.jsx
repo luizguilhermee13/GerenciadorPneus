@@ -34,7 +34,9 @@ const MEDIDAS_LISTA = [
   "295/80R22.5",
   "235/75R17.5",
 ];
+
 const EMPRESAS_LISTA = ["027", "028", "077"];
+
 const GARAGENS = [
   { id: 1, nome: "SÃO FRANCISCO" },
   { id: 2, nome: "VITORINO" },
@@ -55,11 +57,10 @@ function EnviarColeta() {
     id_reformadora: 1,
   });
 
-  // Retorna as opções de preço baseadas na medida
   const getOpcoesPreco = (medida) => {
     if (medida.includes("275")) return [525, 630];
     if (medida.includes("215")) return [365];
-    return [525]; // Padrão para outras medidas
+    return [525];
   };
 
   const adicionarLinhaManual = () => {
@@ -82,7 +83,6 @@ function EnviarColeta() {
   };
 
   const processarDadosOCR = async (fogoList) => {
-    setOcrLoading(true);
     const novosPneus = [];
 
     for (const item of fogoList) {
@@ -113,50 +113,68 @@ function EnviarColeta() {
       });
     }
     setPneus((prev) => [...prev, ...novosPneus]);
-    setOcrLoading(false);
   };
 
   const handleCameraChange = async (event) => {
     const file = event.target.files[0];
     if (!file) return;
+
     const formData = new FormData();
     formData.append("file", file);
+
     setOcrLoading(true);
+
     try {
-      const response = await fetch("http://localhost:8000/scan-pneu", {
-        method: "POST",
-        body: formData,
-      });
+      const response = await fetch(
+        "https://sistema-ocr-backend.onrender.com/scan-pneu",
+        {
+          method: "POST",
+          body: formData,
+        },
+      );
+
+      if (!response.ok) {
+        throw new Error("Erro na resposta do servidor OCR.");
+      }
+
       const data = await response.json();
-      if (data.status === "sucesso") await processarDadosOCR(data.fogo_list);
+
+      if (data.status === "sucesso") {
+        await processarDadosOCR(data.fogo_list);
+      } else {
+        alert("OCR não identificou números de fogo.");
+      }
     } catch (err) {
-      alert("Servidor Python offline.");
+      console.error("Erro OCR:", err);
+      alert(
+        "Erro ao conectar com o servidor no Render. Verifique se ele está ativo.",
+      );
     } finally {
       setOcrLoading(false);
+      if (fileInputRef.current) fileInputRef.current.value = "";
     }
   };
 
   const atualizarPneu = (index, campo, valor) => {
     const novaLista = [...pneus];
-
     if (campo === "vida") {
       const v = parseInt(valor);
       novaLista[index][campo] = v > 9 ? 9 : v < 0 ? 0 : v;
     } else {
       novaLista[index][campo] = valor;
     }
-
     if (campo === "marca") novaLista[index].desenho = OPCOES_PNEUS[valor][0];
     if (campo === "medida") novaLista[index].preco = getOpcoesPreco(valor)[0];
-
     setPneus(novaLista);
   };
 
   const salvarColeta = async () => {
     if (!cabecalho.numeroNota || pneus.length === 0)
       return alert("Verifique a nota e os pneus.");
+
     setLoading(true);
     try {
+      // 1. Cria a Coleta Principal
       const { data: coleta, error: errC } = await supabase
         .from("coletas")
         .insert([
@@ -170,25 +188,32 @@ function EnviarColeta() {
         ])
         .select()
         .single();
+
       if (errC) throw errC;
 
-      for (const p of pneus) {
-        await supabase.from("itens_coleta").insert([
-          {
-            id_coleta: coleta.id,
-            numero_fogo: p.fogo,
-            medida: p.medida,
-            marca: p.marca,
-            dot: p.dot,
-            vida: p.vida,
-            valor_reforma: p.preco,
-            motivo_saida: p.motivo,
-            desenho: p.desenho,
-            status_item: "NA REFORMADORA",
-            empresa: p.empresa,
-          },
-        ]);
+      // 2. Prepara os itens para inserção em lote
+      const itensParaInserir = pneus.map((p) => ({
+        id_coleta: coleta.id, // Chave estrangeira ligando à coleta recém-criada
+        numero_fogo: p.fogo,
+        medida: p.medida,
+        marca: p.marca,
+        modelo: p.desenho,
+        desenho: p.desenho,
+        dot: p.dot,
+        vida: String(p.vida),
+        valor_reforma: p.preco,
+        motivo_saida: p.motivo,
+        status_item: "NA REFORMADORA",
+      }));
 
+      const { error: errItens } = await supabase
+        .from("itens_coleta")
+        .insert(itensParaInserir);
+
+      if (errItens) throw errItens;
+
+      // 3. Atualiza a tabela mestre de pneus (Upsert)
+      for (const p of pneus) {
         await supabase.from("pneus").upsert(
           {
             empresa: p.empresa,
@@ -196,16 +221,17 @@ function EnviarColeta() {
             medida: p.medida,
             marca: p.marca,
             dot: p.dot,
-            vida: p.vida,
+            vida: String(p.vida),
             desenho: p.desenho,
           },
           { onConflict: "empresa, numero_fogo" },
         );
       }
-      alert("Sucesso!");
+
+      alert("Coleta salva com sucesso!");
       navigate("/reformadora");
     } catch (e) {
-      alert(e.message);
+      alert("Erro ao salvar: " + e.message);
     } finally {
       setLoading(false);
     }
@@ -232,7 +258,8 @@ function EnviarColeta() {
             />
             <button
               onClick={() => fileInputRef.current.click()}
-              className="bg-emerald-600 text-white px-4 py-2 rounded-lg font-bold flex items-center gap-2"
+              disabled={ocrLoading}
+              className="bg-emerald-600 disabled:bg-emerald-400 text-white px-4 py-2 rounded-lg font-bold flex items-center gap-2"
             >
               {ocrLoading ? (
                 <Loader2 className="animate-spin" size={18} />
@@ -243,7 +270,8 @@ function EnviarColeta() {
             </button>
             <button
               onClick={salvarColeta}
-              className="bg-blue-600 text-white px-4 py-2 rounded-lg font-bold flex items-center gap-2"
+              disabled={loading}
+              className="bg-blue-600 disabled:bg-blue-400 text-white px-4 py-2 rounded-lg font-bold flex items-center gap-2"
             >
               {loading ? (
                 <Loader2 className="animate-spin" size={18} />
@@ -255,7 +283,7 @@ function EnviarColeta() {
           </div>
         </div>
 
-        {/* Cabeçalho Ajustado */}
+        {/* Cabeçalho */}
         <div className="bg-white p-6 rounded-xl shadow-sm border mb-4 grid grid-cols-1 md:grid-cols-3 gap-6">
           <div className="flex flex-col">
             <label className="text-[10px] font-bold text-slate-400 uppercase mb-1">
@@ -426,7 +454,7 @@ function EnviarColeta() {
                       <option value="CONSERTO">CONSERTO</option>
                     </select>
                   </td>
-                  <td className="p-2">
+                  <td className="p-2 text-right">
                     <select
                       value={p.preco}
                       onChange={(e) =>

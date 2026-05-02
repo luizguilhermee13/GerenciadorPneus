@@ -25,19 +25,24 @@ function ColetasFeitas() {
   const buscarColetas = async () => {
     try {
       setLoading(true);
+
+      // O ajuste principal está aqui: itens_coleta!id_coleta(*)
+      // Isso força o join usando a sua Foreign Key específica.
       const { data: coletasData, error: coletasError } = await supabase
         .from("coletas")
-        .select("*, itens_coleta(*)")
+        .select("*, itens_coleta!id_coleta(*)")
         .order("data_envio", { ascending: false });
 
       if (coletasError) throw coletasError;
 
-      // Adicionando nomes fictícios caso não venham do join (ajuste conforme seu banco)
       const formatadas = coletasData.map((c) => {
-        const total = c.itens_coleta?.length || 0;
-        const entregues =
-          c.itens_coleta?.filter((i) => i.status_item === "ENTREGUE").length ||
-          0;
+        // Garantindo que usamos a propriedade correta retornada pelo join
+        const listaItens = c.itens_coleta || [];
+        const total = listaItens.length;
+        const entregues = listaItens.filter(
+          (i) => i.status_item === "ENTREGUE",
+        ).length;
+
         return {
           ...c,
           total,
@@ -48,7 +53,8 @@ function ColetasFeitas() {
 
       setColetas(formatadas);
     } catch (err) {
-      console.error("Erro:", err);
+      console.error("Erro ao buscar coletas:", err);
+      alert("Erro ao carregar dados. Verifique o console.");
     } finally {
       setLoading(false);
     }
@@ -63,6 +69,7 @@ function ColetasFeitas() {
 
       if (error) throw error;
 
+      // Atualização local do estado para refletir a mudança imediatamente
       setColetas((prev) =>
         prev.map((c) => ({
           ...c,
@@ -85,7 +92,9 @@ function ColetasFeitas() {
 
   const formatarData = (dataStr) => {
     if (!dataStr) return "---";
-    return new Date(dataStr).toLocaleDateString("pt-BR", { timeZone: "UTC" });
+    // Ajuste para evitar problemas de fuso horário com datas YYYY-MM-DD
+    const date = new Date(dataStr);
+    return date.toLocaleDateString("pt-BR", { timeZone: "UTC" });
   };
 
   const coletasFiltradas = coletas.filter((coleta) => {
@@ -113,7 +122,6 @@ function ColetasFeitas() {
   return (
     <div className="p-4 md:p-8 bg-slate-100 min-h-screen font-sans text-slate-800">
       <div className="max-w-[1700px] mx-auto">
-        {/* HEADER COM BUSCA */}
         <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-6 mb-10">
           <div>
             <h1 className="text-3xl font-black flex items-center gap-3 uppercase tracking-tighter text-slate-900">
@@ -136,215 +144,229 @@ function ColetasFeitas() {
           </div>
         </div>
 
-        {/* LISTAGEM */}
         <div className="space-y-6">
-          {coletasFiltradas.map((coleta) => (
-            <div
-              key={coleta.id}
-              className="bg-white rounded-[2.5rem] shadow-sm border border-slate-200 overflow-hidden"
-            >
-              {/* INFO GERAL (CABEÇALHO) */}
+          {coletasFiltradas.length === 0 ? (
+            <div className="text-center py-20 bg-white rounded-[2.5rem] border-2 border-dashed border-slate-200">
+              <p className="text-slate-400 font-bold">
+                Nenhuma coleta encontrada.
+              </p>
+            </div>
+          ) : (
+            coletasFiltradas.map((coleta) => (
               <div
-                onClick={() =>
-                  setAbertas((prev) => ({
-                    ...prev,
-                    [coleta.id]: !prev[coleta.id],
-                  }))
-                }
-                className="p-8 cursor-pointer hover:bg-slate-50 transition-colors flex flex-wrap items-center justify-between gap-8"
+                key={coleta.id}
+                className="bg-white rounded-[2.5rem] shadow-sm border border-slate-200 overflow-hidden"
               >
-                <div className="grid grid-cols-2 md:grid-cols-5 flex-1 gap-8">
-                  <div>
-                    <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1">
-                      Nº Nota
-                    </p>
-                    <p className="text-lg font-black text-blue-700">
-                      {coleta.numero_nota || "S/N"}
-                    </p>
-                  </div>
-                  <div>
-                    <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1">
-                      Data Envio
-                    </p>
-                    <p className="text-lg font-bold">
-                      {formatarData(coleta.data_envio)}
-                    </p>
-                  </div>
-                  <div>
-                    <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1">
-                      Reformadora
-                    </p>
-                    <p className="text-lg font-bold text-slate-700 uppercase">
-                      {coleta.id_reformadora === 1
-                        ? "Reformadora A"
-                        : "Reformadora B"}
-                    </p>
-                  </div>
-                  <div>
-                    <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1">
-                      Status
-                    </p>
-                    <div className="flex items-center gap-2">
-                      {coleta.isCompleto ? (
-                        <span className="bg-green-100 text-green-700 text-[10px] px-3 py-1 rounded-full font-black flex items-center gap-1">
-                          <CheckCircle2 size={12} /> CONCLUÍDA
-                        </span>
-                      ) : (
-                        <span className="bg-amber-100 text-amber-700 text-[10px] px-3 py-1 rounded-full font-black flex items-center gap-1">
-                          <AlertCircle size={12} /> EM ABERTO
-                        </span>
-                      )}
+                <div
+                  onClick={() =>
+                    setAbertas((prev) => ({
+                      ...prev,
+                      [coleta.id]: !prev[coleta.id],
+                    }))
+                  }
+                  className="p-8 cursor-pointer hover:bg-slate-50 transition-colors flex flex-wrap items-center justify-between gap-8"
+                >
+                  <div className="grid grid-cols-2 md:grid-cols-5 flex-1 gap-8">
+                    <div>
+                      <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1">
+                        Nº Nota
+                      </p>
+                      <p className="text-lg font-black text-blue-700">
+                        {coleta.numero_nota || "S/N"}
+                      </p>
+                    </div>
+                    <div>
+                      <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1">
+                        Data Envio
+                      </p>
+                      <p className="text-lg font-bold">
+                        {formatarData(coleta.data_envio)}
+                      </p>
+                    </div>
+                    <div>
+                      <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1">
+                        Garagem
+                      </p>
+                      <p className="text-lg font-bold text-slate-700 uppercase">
+                        {coleta.garagem || "Não Inf."}
+                      </p>
+                    </div>
+                    <div>
+                      <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1">
+                        Status
+                      </p>
+                      <div className="flex items-center gap-2">
+                        {coleta.isCompleto ? (
+                          <span className="bg-green-100 text-green-700 text-[10px] px-3 py-1 rounded-full font-black flex items-center gap-1">
+                            <CheckCircle2 size={12} /> CONCLUÍDA
+                          </span>
+                        ) : (
+                          <span className="bg-amber-100 text-amber-700 text-[10px] px-3 py-1 rounded-full font-black flex items-center gap-1">
+                            <AlertCircle size={12} /> EM ABERTO
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                    <div>
+                      <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1">
+                        Progresso
+                      </p>
+                      <p
+                        className={`text-lg font-black ${coleta.isCompleto ? "text-green-600" : "text-slate-800"}`}
+                      >
+                        {coleta.entregues}/{coleta.total} PNEUS
+                      </p>
                     </div>
                   </div>
-                  <div>
-                    <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1">
-                      Progresso Retorno
-                    </p>
-                    <p
-                      className={`text-lg font-black ${coleta.isCompleto ? "text-green-600" : "text-slate-800"}`}
-                    >
-                      {coleta.isCompleto
-                        ? "COMPLETO"
-                        : `${coleta.entregues}/${coleta.total}`}
-                    </p>
+                  <div
+                    className={`transition-transform ${abertas[coleta.id] ? "rotate-180" : ""}`}
+                  >
+                    <ChevronDown className="text-slate-300" size={32} />
                   </div>
                 </div>
-                <div
-                  className={`transition-transform ${abertas[coleta.id] ? "rotate-180" : ""}`}
-                >
-                  <ChevronDown className="text-slate-300" size={32} />
-                </div>
-              </div>
 
-              {/* DETALHES (TABELA) */}
-              {abertas[coleta.id] && (
-                <div className="px-8 pb-8 border-t border-slate-50">
-                  <div className="overflow-x-auto mt-6 rounded-3xl border border-slate-100">
-                    <table className="w-full text-left border-collapse">
-                      <thead>
-                        <tr className="bg-slate-900 text-slate-400 text-[10px] font-black uppercase tracking-tighter">
-                          <th className="p-4">Pos</th>
-                          <th className="p-4">Medida</th>
-                          <th className="p-4">Marca</th>
-                          <th className="p-4">Desenho (Mod)</th>
-                          <th className="p-4">Nº Fogo</th>
-                          <th className="p-4">Dot</th>
-                          <th className="p-4">Vida</th>
-                          <th className="p-4">Sulco</th>
-                          <th className="p-4">Motivo</th>
-                          <th className="p-4">Preço</th>
-                          <th className="p-4">Data Entrega</th>
-                        </tr>
-                      </thead>
-                      <tbody className="divide-y divide-slate-50">
-                        {coleta.itens_coleta?.map((item, idx) => (
-                          <tr
-                            key={item.id}
-                            className={`text-[11px] font-bold hover:bg-slate-50 transition-colors ${item.status_item === "ENTREGUE" ? "bg-green-50/30" : ""}`}
-                          >
-                            <td className="p-4 text-slate-300">{idx + 1}</td>
-                            <td className="p-4 text-slate-700 uppercase">
-                              {item.medida}
-                            </td>
-                            <td className="p-4 text-slate-500 uppercase">
-                              {item.marca}
-                            </td>
-                            <td className="p-4 text-slate-700 uppercase">
-                              {item.modelo || item.desenho}
-                            </td>
-
-                            {/* NÚMERO DE FOGO EDITÁVEL */}
-                            <td className="p-4">
-                              {editandoItem?.id === item.id &&
-                              editandoItem?.campo === "numero_fogo" ? (
-                                <input
-                                  autoFocus
-                                  className="border border-blue-500 rounded px-1 py-0.5 w-20 outline-none shadow-sm"
-                                  defaultValue={item.numero_fogo}
-                                  onBlur={(e) =>
-                                    salvarEdicao(
-                                      item.id,
-                                      "numero_fogo",
-                                      e.target.value,
-                                    )
-                                  }
-                                />
-                              ) : (
-                                <div
-                                  className="flex items-center gap-1 group cursor-pointer"
-                                  onClick={() =>
-                                    setEditandoItem({
-                                      id: item.id,
-                                      campo: "numero_fogo",
-                                    })
-                                  }
-                                >
-                                  <span className="text-blue-600 font-black">
-                                    {item.numero_fogo}
-                                  </span>
-                                  <Edit2
-                                    size={10}
-                                    className="opacity-0 group-hover:opacity-100 text-slate-400"
-                                  />
-                                </div>
-                              )}
-                            </td>
-
-                            {/* DOT EDITÁVEL */}
-                            <td className="p-4">
-                              {editandoItem?.id === item.id &&
-                              editandoItem?.campo === "dot" ? (
-                                <input
-                                  autoFocus
-                                  className="border border-blue-500 rounded px-1 py-0.5 w-16 outline-none shadow-sm font-mono"
-                                  defaultValue={item.dot}
-                                  onBlur={(e) =>
-                                    salvarEdicao(item.id, "dot", e.target.value)
-                                  }
-                                />
-                              ) : (
-                                <div
-                                  className="flex items-center gap-1 group cursor-pointer"
-                                  onClick={() =>
-                                    setEditandoItem({
-                                      id: item.id,
-                                      campo: "dot",
-                                    })
-                                  }
-                                >
-                                  <span className="text-slate-500 font-mono">
-                                    {item.dot || "---"}
-                                  </span>
-                                  <Edit2
-                                    size={10}
-                                    className="opacity-0 group-hover:opacity-100 text-slate-400"
-                                  />
-                                </div>
-                              )}
-                            </td>
-
-                            <td className="p-4 text-blue-700">
-                              {item.vida || "1ª"}
-                            </td>
-                            <td className="p-4">{item.sulco}mm</td>
-                            <td className="p-4 italic text-slate-500">
-                              {item.motivo_saida || "REFORMA"}
-                            </td>
-                            <td className="p-4 text-emerald-600 font-black">
-                              {formatarMoeda(item.valor_reforma)}
-                            </td>
-                            <td className="p-4 text-slate-500">
-                              {formatarData(item.data_entrega)}
-                            </td>
+                {abertas[coleta.id] && (
+                  <div className="px-8 pb-8 border-t border-slate-50">
+                    <div className="overflow-x-auto mt-6 rounded-3xl border border-slate-100">
+                      <table className="w-full text-left border-collapse">
+                        <thead>
+                          <tr className="bg-slate-900 text-slate-400 text-[10px] font-black uppercase tracking-tighter">
+                            <th className="p-4 text-center">#</th>
+                            <th className="p-4">Nº Fogo</th>
+                            <th className="p-4">Medida / Marca</th>
+                            <th className="p-4">Desenho</th>
+                            <th className="p-4">DOT</th>
+                            <th className="p-4 text-center">Vida</th>
+                            <th className="p-4 text-center">Sulco</th>
+                            <th className="p-4">Valor</th>
+                            <th className="p-4">Status Item</th>
                           </tr>
-                        ))}
-                      </tbody>
-                    </table>
+                        </thead>
+                        <tbody className="divide-y divide-slate-50">
+                          {coleta.itens_coleta?.map((item, idx) => (
+                            <tr
+                              key={item.id}
+                              className={`text-[11px] font-bold hover:bg-slate-50 transition-colors ${
+                                item.status_item === "ENTREGUE"
+                                  ? "bg-green-50/30"
+                                  : ""
+                              }`}
+                            >
+                              <td className="p-4 text-slate-300 text-center">
+                                {idx + 1}
+                              </td>
+                              <td className="p-4">
+                                {editandoItem?.id === item.id &&
+                                editandoItem?.campo === "numero_fogo" ? (
+                                  <input
+                                    autoFocus
+                                    className="border border-blue-500 rounded px-1 py-0.5 w-20 outline-none"
+                                    defaultValue={item.numero_fogo}
+                                    onBlur={(e) =>
+                                      salvarEdicao(
+                                        item.id,
+                                        "numero_fogo",
+                                        e.target.value,
+                                      )
+                                    }
+                                  />
+                                ) : (
+                                  <div
+                                    className="flex items-center gap-1 group cursor-pointer"
+                                    onClick={() =>
+                                      setEditandoItem({
+                                        id: item.id,
+                                        campo: "numero_fogo",
+                                      })
+                                    }
+                                  >
+                                    <span className="text-blue-600 font-black">
+                                      {item.numero_fogo}
+                                    </span>
+                                    <Edit2
+                                      size={10}
+                                      className="opacity-0 group-hover:opacity-100 text-slate-400"
+                                    />
+                                  </div>
+                                )}
+                              </td>
+                              <td className="p-4">
+                                <span className="text-slate-700 uppercase">
+                                  {item.medida}
+                                </span>
+                                <br />
+                                <span className="text-slate-400 font-normal text-[9px] uppercase">
+                                  {item.marca}
+                                </span>
+                              </td>
+                              <td className="p-4 text-slate-700 uppercase">
+                                {item.modelo || item.desenho}
+                              </td>
+                              <td className="p-4">
+                                {editandoItem?.id === item.id &&
+                                editandoItem?.campo === "dot" ? (
+                                  <input
+                                    autoFocus
+                                    className="border border-blue-500 rounded px-1 py-0.5 w-16 outline-none"
+                                    defaultValue={item.dot}
+                                    onBlur={(e) =>
+                                      salvarEdicao(
+                                        item.id,
+                                        "dot",
+                                        e.target.value,
+                                      )
+                                    }
+                                  />
+                                ) : (
+                                  <div
+                                    className="flex items-center gap-1 group cursor-pointer"
+                                    onClick={() =>
+                                      setEditandoItem({
+                                        id: item.id,
+                                        campo: "dot",
+                                      })
+                                    }
+                                  >
+                                    <span className="text-slate-500 font-mono">
+                                      {item.dot || "---"}
+                                    </span>
+                                    <Edit2
+                                      size={10}
+                                      className="opacity-0 group-hover:opacity-100 text-slate-400"
+                                    />
+                                  </div>
+                                )}
+                              </td>
+                              <td className="p-4 text-center text-blue-700 font-black">
+                                {item.vida || "1ª"}
+                              </td>
+                              <td className="p-4 text-center">
+                                {item.sulco}mm
+                              </td>
+                              <td className="p-4 text-emerald-600 font-black">
+                                {formatarMoeda(item.valor_reforma)}
+                              </td>
+                              <td className="p-4">
+                                <span
+                                  className={`px-2 py-1 rounded text-[9px] font-black ${
+                                    item.status_item === "ENTREGUE"
+                                      ? "bg-green-100 text-green-700"
+                                      : "bg-amber-100 text-amber-700"
+                                  }`}
+                                >
+                                  {item.status_item}
+                                </span>
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
                   </div>
-                </div>
-              )}
-            </div>
-          ))}
+                )}
+              </div>
+            ))
+          )}
         </div>
       </div>
     </div>
