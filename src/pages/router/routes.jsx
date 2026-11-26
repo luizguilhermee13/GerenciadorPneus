@@ -5,6 +5,7 @@ import { Routes, Route, Link, Navigate } from "react-router-dom";
 
 // Home
 import TelaInicial from "../Home/Home";
+import HistoricoOperacional from "../Operacional/HistoricoOperacional";
 
 // Pneus
 import PneusHome from "../Pneus/PneusHome";
@@ -17,17 +18,11 @@ import InventarioPneus from "../Pneus/InventarioPneus";
 import CarrosInfo from "../Carros/CarrosInfo";
 
 // Calibragem, Equipamentos, Movimentações, Controle KM
-import Calibragem from "../Calibragem/Calibragem";
 import AtualizarCalibragem from "../Calibragem/Atualizar";
 import GraficoCalibragem from "../Calibragem/Grafico";
-import HistoricoCalibragem from "../Calibragem/Historico";
 import ImprimirCalibragem from "../Calibragem/Imprimir";
-import Equipamentos from "../Equipamentos/Equipamentos";
-import Movimentacoes from "../Movimentacoes/Movimentacoes";
 import AtualizarMovimentacoes from "../Movimentacoes/Atualizar";
 import GraficoMovimentacoes from "../Movimentacoes/Grafico";
-import HistoricoMovimentacoes from "../Movimentacoes/Historico";
-import ControleKM from "../ControleDeKM/ControleKM";
 
 // REFORMADORA
 import ReformadoraHome from "../Reformadora/ReformadoraHome";
@@ -79,8 +74,14 @@ export default function AppRoutes() {
         }
       />
 
+      <Route path="/sulcos" element={<TelaInicial modo="sulcos" />} />
+      <Route path="/estoque" element={<TelaInicial modo="estoque" />} />
+      <Route path="/estoque/registros" element={<PesquisaPneus modo="estoque" />} />
+
       {/* MÓDULO PNEUS */}
       <Route path="/pneus">
+        <Route path="cadastro" element={<AtualizarCadastro />} />
+        <Route path="na-reforma" element={<Navigate to="/reformadora/atualizar" replace />} />
         <Route
           index
           element={
@@ -196,7 +197,7 @@ export default function AppRoutes() {
         path="/controle-km"
         element={
           <RotaProtegida>
-            <ControleKM />
+            <HistoricoOperacional key="km" modulo="km" />
           </RotaProtegida>
         }
       />
@@ -207,7 +208,7 @@ export default function AppRoutes() {
           index
           element={
             <RotaProtegida>
-              <Calibragem />
+              <HistoricoOperacional key="calibragem" modulo="calibragem" />
             </RotaProtegida>
           }
         />
@@ -231,7 +232,7 @@ export default function AppRoutes() {
           path="historico"
           element={
             <RotaProtegida>
-              <HistoricoCalibragem />
+              <HistoricoOperacional key="calibragem" modulo="calibragem" />
             </RotaProtegida>
           }
         />
@@ -251,7 +252,7 @@ export default function AppRoutes() {
           index
           element={
             <RotaProtegida>
-              <Movimentacoes />
+              <HistoricoOperacional key="movimentacoes" modulo="movimentacoes" />
             </RotaProtegida>
           }
         />
@@ -275,7 +276,7 @@ export default function AppRoutes() {
           path="historico"
           element={
             <RotaProtegida>
-              <HistoricoMovimentacoes />
+              <HistoricoOperacional key="movimentacoes" modulo="movimentacoes" />
             </RotaProtegida>
           }
         />
@@ -286,7 +287,7 @@ export default function AppRoutes() {
         path="/equipamentos"
         element={
           <RotaProtegida>
-            <Equipamentos />
+            <HistoricoOperacional key="equipamentos" modulo="equipamentos" />
           </RotaProtegida>
         }
       />

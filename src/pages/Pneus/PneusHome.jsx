@@ -18,6 +18,7 @@ export default function PneusHome() {
         const { data, error } = await supabase
           .from("contagem_pneus_view")
           .select("*");
+        if (error) throw error;
         if (data && data.length > 0) {
           const info = data[0];
           setResumo({
