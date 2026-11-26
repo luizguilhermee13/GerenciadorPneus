@@ -1,238 +1,54 @@
-import React, { useState, useEffect } from "react";
-import { useParams, useNavigate } from "react-router-dom";
+import { useEffect,useState } from "react";
+import { Link,useParams,useNavigate } from "react-router-dom";
 import { supabase } from "../../services/supabaseClient";
-
-function AtualizarCadastro() {
-  const { empresa, fogo } = useParams();
-  const navigate = useNavigate();
-  const [dados, setDados] = useState(null);
-  const [loading, setLoading] = useState(true);
-
-  useEffect(() => {
-    const carregarPneu = async () => {
-      try {
-        const { data, error } = await supabase
-          .from("pneus")
-          .select("*")
-          .eq("empresa", empresa)
-          .eq("numero_fogo", fogo)
-          .maybeSingle();
-
-        if (error) throw error;
-        if (data) setDados(data);
-        else {
-          alert("Pneu não encontrado!");
-          navigate(-1);
-        }
-      } catch (error) {
-        console.error("Erro:", error.message);
-      } finally {
-        setLoading(false);
-      }
-    };
-    carregarPneu();
-  }, [empresa, fogo, navigate]);
-
-  const handleSalvar = async (e) => {
-    e.preventDefault();
-    try {
-      const { error } = await supabase
-        .from("pneus")
-        .update(dados) // Aqui ele envia o objeto 'dados' completo com as alterações
-        .eq("empresa", empresa)
-        .eq("numero_fogo", fogo);
-
-      if (error) throw error;
-      alert("Cadastro atualizado com sucesso!");
-      navigate(-1);
-    } catch (error) {
-      alert("Erro ao atualizar: " + error.message);
-    }
-  };
-
-  if (loading)
-    return <div className="p-20 text-center font-bold">Carregando...</div>;
-
-  return (
-    <div className="min-h-screen bg-slate-100 p-4 md:p-8 flex justify-center items-start">
-      <div className="max-w-4xl w-full bg-white rounded-3xl shadow-2xl overflow-hidden border border-slate-200">
-        <div className="bg-slate-800 p-6 text-white flex justify-between items-center">
-          <h2 className="text-xl font-black uppercase italic">
-            Editar Cadastro Completo
-          </h2>
-          <button
-            onClick={() => navigate(-1)}
-            className="bg-slate-700 px-6 py-2 rounded-xl font-bold text-xs hover:bg-slate-600"
-          >
-            VOLTAR
-          </button>
-        </div>
-
-        <form onSubmit={handleSalvar} className="p-8 space-y-6">
-          {/* IDENTIFICAÇÃO PRINCIPAL */}
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 bg-slate-50 p-6 rounded-2xl border border-slate-100">
-            <div>
-              <label className="block text-[10px] font-black text-slate-400 uppercase tracking-widest">
-                Nº Fogo
-              </label>
-              <input
-                type="text"
-                className="w-full bg-transparent text-xl font-black text-blue-600 outline-none"
-                value={dados.numero_fogo || ""}
-                onChange={(e) =>
-                  setDados({ ...dados, numero_fogo: e.target.value })
-                }
-              />
-            </div>
-            <div>
-              <label className="block text-[10px] font-black text-slate-400 uppercase tracking-widest">
-                Empresa
-              </label>
-              <input
-                type="text"
-                className="w-full bg-transparent text-xl font-black text-slate-700 outline-none"
-                value={dados.empresa || ""}
-                onChange={(e) =>
-                  setDados({ ...dados, empresa: e.target.value })
-                }
-              />
-            </div>
-            <div>
-              <label className="block text-[10px] font-black text-slate-400 uppercase tracking-widest">
-                DOT
-              </label>
-              <input
-                type="text"
-                className="w-full bg-transparent text-xl font-black text-slate-700 outline-none"
-                value={dados.dot || ""}
-                onChange={(e) => setDados({ ...dados, dot: e.target.value })}
-              />
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            {/* MARCA, MEDIDA E DESENHO */}
-            <div>
-              <label className="block text-xs font-black text-slate-500 uppercase mb-2">
-                Marca
-              </label>
-              <input
-                type="text"
-                className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl font-bold uppercase outline-none focus:ring-2 focus:ring-blue-500"
-                value={dados.marca || ""}
-                onChange={(e) =>
-                  setDados({ ...dados, marca: e.target.value.toUpperCase() })
-                }
-              />
-            </div>
-            <div>
-              <label className="block text-xs font-black text-slate-500 uppercase mb-2">
-                Medida
-              </label>
-              <input
-                type="text"
-                className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl font-bold outline-none focus:ring-2 focus:ring-blue-500"
-                value={dados.medida || ""}
-                onChange={(e) => setDados({ ...dados, medida: e.target.value })}
-              />
-            </div>
-            <div>
-              <label className="block text-xs font-black text-slate-500 uppercase mb-2">
-                Desenho
-              </label>
-              <input
-                type="text"
-                className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl font-bold outline-none focus:ring-2 focus:ring-blue-500"
-                value={dados.desenho || ""}
-                onChange={(e) =>
-                  setDados({ ...dados, desenho: e.target.value })
-                }
-              />
-            </div>
-
-            {/* STATUS TÉCNICO */}
-            <div>
-              <label className="block text-xs font-black text-slate-500 uppercase mb-2">
-                Sulco (mm)
-              </label>
-              <input
-                type="number"
-                step="0.1"
-                className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl font-bold outline-none focus:ring-2 focus:ring-blue-500"
-                value={dados.sulco_atual || ""}
-                onChange={(e) =>
-                  setDados({ ...dados, sulco_atual: e.target.value })
-                }
-              />
-            </div>
-            <div>
-              <label className="block text-xs font-black text-slate-500 uppercase mb-2">
-                Vida Atual
-              </label>
-              <select
-                className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl font-bold outline-none focus:ring-2 focus:ring-blue-500"
-                value={dados.vida || ""}
-                onChange={(e) => setDados({ ...dados, vida: e.target.value })}
-              >
-                <option value="NOVO">NOVO</option>
-                <option value="1REF">1ª REFORMA</option>
-                <option value="2REF">2ª REFORMA</option>
-                <option value="3REF">3ª REFORMA</option>
-              </select>
-            </div>
-            <div>
-              <label className="block text-xs font-black text-slate-500 uppercase mb-2">
-                KM Rodada
-              </label>
-              <input
-                type="number"
-                className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl font-bold outline-none focus:ring-2 focus:ring-blue-500"
-                value={dados.km_rodada || ""}
-                onChange={(e) =>
-                  setDados({ ...dados, km_rodada: e.target.value })
-                }
-              />
-            </div>
-
-            {/* LOCALIZAÇÃO */}
-            <div>
-              <label className="block text-xs font-black text-slate-500 uppercase mb-2">
-                Posição
-              </label>
-              <input
-                type="text"
-                className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl font-bold uppercase outline-none focus:ring-2 focus:ring-blue-500"
-                value={dados.posicao || ""}
-                onChange={(e) =>
-                  setDados({ ...dados, posicao: e.target.value.toUpperCase() })
-                }
-              />
-            </div>
-            <div>
-              <label className="block text-xs font-black text-slate-500 uppercase mb-2">
-                Centro de Custo
-              </label>
-              <input
-                type="text"
-                className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl font-bold outline-none focus:ring-2 focus:ring-blue-500"
-                value={dados.centro_custo || ""}
-                onChange={(e) =>
-                  setDados({ ...dados, centro_custo: e.target.value })
-                }
-              />
-            </div>
-          </div>
-
-          <button
-            type="submit"
-            className="w-full bg-blue-600 hover:bg-blue-700 text-white font-black py-5 rounded-2xl shadow-xl transition-all active:scale-95 text-lg uppercase italic"
-          >
-            Salvar Todas as Alterações
-          </button>
-        </form>
-      </div>
-    </div>
-  );
+const campos=[["Emp","Empresa"],["Nr Pneu","Nº fogo"],["dot","DOT"],["marca","Marca"],["medida","Medida"],["desenho","Desenho"],["vida","Vida atual"],["sulco_atual","Sulco (mm)","number"],["km_rodada","KM rodada","number"],["data_entrada","Data de entrada","date"],["posicao","Posição"],["localizacao","Localização"],["garagem","Garagem"],["centro_custo","Centro de custo"],["status_pneu","Situação"]];
+const inicial=Object.fromEntries(campos.map(([k])=>[k,k==="dot"?"0000":""]));
+export default function AtualizarCadastro(){
+  const {empresa,fogo}=useParams();
+  const editando=empresa!==undefined&&fogo!==undefined;
+  const navigate=useNavigate();
+  const [dados,setDados]=useState(inicial);
+  const [uid,setUid]=useState(null);
+  const [carregando,setCarregando]=useState(editando);
+  const [salvando,setSalvando]=useState(false);
+  const [erro,setErro]=useState("");
+  useEffect(()=>{
+    let ativo=true;
+    setErro("");setUid(null);setDados(inicial);setCarregando(editando);
+    if(!editando)return;
+    supabase.from("pneus").select("*").eq("Emp",empresa).eq("Nr Pneu",fogo).maybeSingle().then(({data,error})=>{
+      if(!ativo)return;
+      if(error||!data)setErro(error?.message||"Pneu não encontrado.");
+      else {setDados(data);setUid(data.uid);}
+      setCarregando(false);
+    },e=>{if(ativo){setErro(e.message);setCarregando(false);}});
+    return()=>{ativo=false;};
+  },[empresa,fogo,editando]);
+  async function salvar(e){
+    e.preventDefault();setErro("");setSalvando(true);
+    try{
+      const registro=Object.fromEntries(campos.map(([k,,tipo])=>{
+        const valor=String(dados[k]??"").trim();
+        return [k,valor===""?null:tipo==="number"?Number(valor):valor];
+      }));
+      if(!registro["Emp"]||!registro["Nr Pneu"])throw new Error("Informe empresa e número de fogo.");
+      if(!registro.dot)registro.dot="0000";
+      if(editando){
+        if(!uid)throw new Error("Registro não carregado.");
+        delete registro["Emp"];delete registro["Nr Pneu"];
+      }else{registro.uid=registro["Emp"]+"-"+registro["Nr Pneu"];if(!registro.data_entrada)delete registro.data_entrada;}
+      const q=editando?supabase.from("pneus").update(registro).eq("uid",uid):supabase.from("pneus").insert(registro);
+      const {data,error}=await q.select("uid").single();
+      if(error||!data)throw error||new Error("Nenhum registro gravado.");
+      navigate("/pneus/busca");
+    }catch(e){setErro(e.message||"Não foi possível salvar.");}finally{setSalvando(false);}
+  }
+  return <div className="fleet-dashboard"><div className="fleet-toolbar"><h1>{editando?"Editar pneu":"Cadastrar pneu"}</h1><Link className="fleet-secondary" to="/pneus/busca">Voltar</Link></div>
+    {erro&&<p role="alert" className="fleet-error">{erro}</p>}
+    {carregando?<p>Carregando...</p>:(!editando||uid)&&<form className="fleet-panel fleet-form" onSubmit={salvar}>
+      {campos.map(([k,label,tipo="text"])=><label key={k}>{label}<input type={tipo} step={tipo==="number"?"any":undefined} min={tipo==="number"?0:undefined} required={k==="Emp"||k==="Nr Pneu"} readOnly={editando&&(k==="Emp"||k==="Nr Pneu")} value={dados[k]??""} onChange={e=>setDados(v=>({...v,[k]:e.target.value}))}/></label>)}
+      <p className="fleet-muted fleet-form-full">O DOT é texto para preservar zeros à esquerda. A empresa e o número de fogo identificam o registro e não podem ser alterados nesta tela.</p>
+      <button disabled={salvando} className="fleet-action fleet-form-full">{salvando?"Salvando...":"Salvar cadastro"}</button>
+    </form>}
+  </div>;
 }
-
-export default AtualizarCadastro;

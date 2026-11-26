@@ -114,7 +114,7 @@ export default function TelaInicial({ modo = "dashboard" }) {
         <h2>{modo === "sulcos" ? "Distribuição detalhada por sulco" : "Distribuição por marca"}</h2>
         <div className="fleet-scroll"><table className="fleet-table"><thead><tr><th>{modo === "sulcos" ? "Sulco (mm)" : "Marca"}</th><th>Quantidade</th></tr></thead><tbody>{tabela.map(r => <tr key={r.nome}><td>{r.nome}</td><td>{formatar(r.quantidade)}</td></tr>)}{!tabela.length && <tr><td colSpan={2}>Nenhum registro</td></tr>}</tbody></table></div>
       </section>
-      <div className="fleet-toolbar"><Link className="fleet-action" to="/pneus/busca">Consultar pneus</Link><Link className="fleet-action" to="/reformadora">Acessar recapadora</Link></div>
+      <div className="fleet-toolbar"><Link className="fleet-action" to={modo==="estoque"?"/estoque/registros":"/pneus/busca"}>{modo==="estoque"?"Consultar registros do estoque":"Consultar pneus"}</Link><Link className="fleet-action" to="/reformadora">Acessar recapadora</Link></div>
     </>}
   </div>;
 }
