@@ -26,63 +26,66 @@ function TelaPneus() {
 
   const totalPaginas = Math.ceil(totalRegistros / itensPorPagina);
 
-  const fetchDados = async () => {
-    setLoading(true);
-    try {
-      // 1. Buscar estatísticas de sulco (View)
-      const { data: stats } = await supabase
-        .from("estatisticas_sulco_view")
-        .select("*")
-        .single();
-      if (stats) setSulcoStats(stats);
-
-      // 2. Buscar pneus com paginação e filtros
-      const de = pagina * itensPorPagina;
-      const ate = de + itensPorPagina - 1;
-
-      let query = supabase
-        .from("pneus")
-        .select("*", { count: "exact" })
-        .order("data_entrada", { ascending: false })
-        .range(de, ate);
-
-      if (filtroEmpresa) query = query.ilike("empresa", `%${filtroEmpresa}%`);
-      if (filtroFogo) query = query.ilike("numero_fogo", `%${filtroFogo}%`);
-      if (filtroMedida) query = query.ilike("medida", `%${filtroMedida}%`);
-      if (filtroDesenho) query = query.ilike("desenho", `%${filtroDesenho}%`);
-      if (filtroCentroCusto)
-        query = query.ilike("centro_custo", `%${filtroCentroCusto}%`);
-
-      const { data, count, error } = await query;
-      if (error) throw error;
-
-      setPneus(data || []);
-      setTotalRegistros(count || 0);
-    } catch (error) {
-      console.error("Erro:", error.message);
-    } finally {
-      setLoading(false);
-    }
-  };
-
+  const [filtros, setFiltros] = useState({});
+  const [erro, setErro] = useState("");
   useEffect(() => {
-    fetchDados();
-  }, [pagina]);
+    let ativo = true;
+    async function buscar() {
+      setErro("");
+      setLoading(true);
+      try {
+        // 1. Buscar estatísticas de sulco (View)
+        const { data: stats } = await supabase
+          .from("estatisticas_sulco_view")
+          .select("*")
+          .single();
+        if (ativo && stats) setSulcoStats(stats);
+
+        // 2. Buscar pneus com paginação e filtros
+        const de = pagina * itensPorPagina;
+        const ate = de + itensPorPagina - 1;
+
+        let query = supabase
+          .from("pneus")
+          .select("*", { count: "exact" })
+          .order("data_entrada", { ascending: false })
+          .order("empresa").order("numero_fogo").range(de, ate);
+
+        for (const [campo, termo] of Object.entries(filtros)) {
+          if (termo.trim()) query = query.ilike(campo, `%${termo.trim()}%`);
+        }
+        const { data, count, error } = await query;
+        if (error) throw error;
+
+        if (!ativo) return;
+        setPneus(data || []);
+        setTotalRegistros(count || 0);
+      } catch (error) {
+        if (ativo) { setErro(error.message); setPneus([]); setTotalRegistros(0); }
+      } finally {
+        if (ativo) setLoading(false);
+      }
+    }
+    buscar();
+    return () => { ativo = false; };
+  }, [pagina, filtros]);
 
   const handlePesquisar = () => {
     setPagina(0);
-    fetchDados();
+    setFiltros({ empresa: filtroEmpresa, numero_fogo: filtroFogo, medida: filtroMedida,
+      centro_custo: filtroCentroCusto, desenho: filtroDesenho });
   };
 
   // Função auxiliar para calcular largura da barra do gráfico
   const calcularLargura = (valor) => {
-    if (!totalRegistros || totalRegistros === 0) return "0%";
-    return `${(valor / (sulcoStats.alto + sulcoStats.mediano + sulcoStats.alerta + sulcoStats.liso)) * 100}%`;
+    const soma = Object.values(sulcoStats).reduce((n, v) => n + Number(v || 0), 0);
+    return soma ? `${100 * valor / soma}%` : "0%";
   };
 
   return (
     <div className="min-h-screen bg-slate-50 p-4 md:p-8 font-sans text-slate-900">
       <div className="max-w-[1800px] mx-auto">
+        {erro && <p role="alert">Falha ao buscar pneus. {erro}</p>}
         {/* HEADER E ÁREA SUPERIOR (Filtros + Gráfico) */}
         <div className="bg-white p-8 rounded-t-3xl border border-slate-200 shadow-sm">
           <div className="flex items-center gap-3 mb-10 border-b border-slate-50 pb-5">
@@ -273,7 +276,7 @@ function TelaPneus() {
                     key={idx}
                     onClick={() =>
                       navigate(
-                        `/pneus/editar/${pneu.empresa}/${pneu.numero_fogo}`,
+                        `/pneus/editar/${encodeURIComponent(pneu.empresa)}/${encodeURIComponent(pneu.numero_fogo)}`,
                       )
                     }
                     className="border-b border-slate-100 hover:bg-blue-600 hover:text-white transition-all cursor-pointer group text-sm"

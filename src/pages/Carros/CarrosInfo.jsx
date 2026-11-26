@@ -14,6 +14,7 @@ export default function CarrosInfo() {
   const [loading, setLoading] = useState(true);
   const [busca, setBusca] = useState("");
 
+  const [erro, setErro] = useState("");
   useEffect(() => {
     fetchCarros();
   }, []);
@@ -24,7 +25,7 @@ export default function CarrosInfo() {
       const data = await carroService.getAll();
       setCarros(data || []);
     } catch (error) {
-      console.error("Erro ao carregar carros:", error);
+      setErro(error.message);
     } finally {
       setLoading(false);
     }
@@ -33,7 +34,7 @@ export default function CarrosInfo() {
   const carrosFiltrados = carros.filter((c) => {
     const termo = busca.toLowerCase();
     return (
-      c.numero_carro?.toLowerCase().includes(termo) ||
+      String(c.numero_carro ?? "").toLowerCase().includes(termo) ||
       c.garagem_nome?.toLowerCase().includes(termo)
     );
   });
@@ -65,7 +66,7 @@ export default function CarrosInfo() {
         </div>
       </div>
 
-      {loading ? (
+      {erro ? <p role="alert">Erro ao carregar a frota. {erro}</p> : loading ? (
         <div className="flex flex-col justify-center items-center h-64 gap-4">
           <div className="w-10 h-10 border-4 border-blue-600 border-t-transparent rounded-full animate-spin"></div>
           <p className="text-slate-400 text-xs font-bold uppercase tracking-widest">
@@ -74,6 +75,7 @@ export default function CarrosInfo() {
         </div>
       ) : (
         <div className="max-w-7xl mx-auto grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+          {!carrosFiltrados.length && <p>Nenhum veículo encontrado.</p>}
           {carrosFiltrados.map((carro) => (
             <div
               key={carro.id}

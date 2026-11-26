@@ -8,7 +8,20 @@ function AtualizarCadastro() {
   const [dados, setDados] = useState(null);
   const [loading, setLoading] = useState(true);
 
+  const novo = empresa === undefined;
+  const [original, setOriginal] = useState({});
+  const [erro, setErro] = useState("");
+  const [salvando, setSalvando] = useState(false);
+
   useEffect(() => {
+    let ativo = true;
+    setErro("");
+    setLoading(true);
+    if (novo) {
+      setDados({ empresa: "", numero_fogo: "", vida: "N", posicao: "ESTOQUE" });
+      setLoading(false);
+      return;
+    }
     const carregarPneu = async () => {
       try {
         const { data, error } = await supabase
@@ -18,50 +31,63 @@ function AtualizarCadastro() {
           .eq("numero_fogo", fogo)
           .maybeSingle();
 
+        if (!ativo) return;
         if (error) throw error;
-        if (data) setDados(data);
+        if (data) { setDados(data); setOriginal(data); }
         else {
-          alert("Pneu não encontrado!");
-          navigate(-1);
+          setDados(null); setErro("Pneu não encontrado.");
         }
       } catch (error) {
-        console.error("Erro:", error.message);
+        if (ativo) { setDados(null); setErro(error.message); }
       } finally {
-        setLoading(false);
+        if (ativo) setLoading(false);
       }
     };
     carregarPneu();
-  }, [empresa, fogo, navigate]);
+    return () => { ativo = false; };
+  }, [empresa, fogo, novo]);
 
   const handleSalvar = async (e) => {
     e.preventDefault();
+    if (salvando) return;
+    setErro("");
+    setSalvando(true);
     try {
-      const { error } = await supabase
-        .from("pneus")
-        .update(dados) // Aqui ele envia o objeto 'dados' completo com as alterações
-        .eq("empresa", empresa)
-        .eq("numero_fogo", fogo);
-
-      if (error) throw error;
-      alert("Cadastro atualizado com sucesso!");
-      navigate(-1);
+      const campos = {};
+      for (const chave of Object.keys(dados)) {
+        if (!novo && dados[chave] === original[chave]) continue;
+        const valor = dados[chave];
+        campos[chave] = typeof valor === "string" ? valor.trim() || null : valor;
+      }
+      if (novo && (!campos.empresa || !campos.numero_fogo)) throw new Error("Informe empresa e número de fogo.");
+      if (Object.keys(campos).length) {
+        const consulta = novo ? supabase.from("pneus").insert(campos)
+          : supabase.from("pneus").update(campos).eq("empresa", empresa).eq("numero_fogo", fogo);
+        const { error } = await consulta.select("numero_fogo").single();
+        if (error) throw error;
+      }
+      navigate("/pneus/busca");
     } catch (error) {
-      alert("Erro ao atualizar: " + error.message);
+      setErro(error.code === "23505" ? "Esse número de fogo já existe nessa empresa." : error.message);
+    } finally {
+      setSalvando(false);
     }
   };
 
   if (loading)
     return <div className="p-20 text-center font-bold">Carregando...</div>;
 
+  if (!dados) return <p role="alert" className="p-8">{erro}</p>;
+
   return (
     <div className="min-h-screen bg-slate-100 p-4 md:p-8 flex justify-center items-start">
       <div className="max-w-4xl w-full bg-white rounded-3xl shadow-2xl overflow-hidden border border-slate-200">
         <div className="bg-slate-800 p-6 text-white flex justify-between items-center">
           <h2 className="text-xl font-black uppercase italic">
-            Editar Cadastro Completo
+            {novo ? "Cadastrar pneu" : "Editar pneu"}
           </h2>
           <button
-            onClick={() => navigate(-1)}
+            onClick={() => navigate("/pneus")}
             className="bg-slate-700 px-6 py-2 rounded-xl font-bold text-xs hover:bg-slate-600"
           >
             VOLTAR
@@ -78,7 +104,7 @@ function AtualizarCadastro() {
               <input
                 type="text"
                 className="w-full bg-transparent text-xl font-black text-blue-600 outline-none"
-                value={dados.numero_fogo || ""}
+                required readOnly={!novo} value={dados.numero_fogo ?? ""}
                 onChange={(e) =>
                   setDados({ ...dados, numero_fogo: e.target.value })
                 }
@@ -91,7 +117,7 @@ function AtualizarCadastro() {
               <input
                 type="text"
                 className="w-full bg-transparent text-xl font-black text-slate-700 outline-none"
-                value={dados.empresa || ""}
+                required readOnly={!novo} value={dados.empresa ?? ""}
                 onChange={(e) =>
                   setDados({ ...dados, empresa: e.target.value })
                 }
@@ -159,7 +185,7 @@ function AtualizarCadastro() {
                 type="number"
                 step="0.1"
                 className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl font-bold outline-none focus:ring-2 focus:ring-blue-500"
-                value={dados.sulco_atual || ""}
+                min="0" value={dados.sulco_atual ?? ""}
                 onChange={(e) =>
                   setDados({ ...dados, sulco_atual: e.target.value })
                 }
@@ -174,6 +200,8 @@ function AtualizarCadastro() {
                 value={dados.vida || ""}
                 onChange={(e) => setDados({ ...dados, vida: e.target.value })}
               >
+                <option value="">Selecione</option>
+                {Array.from(new Set(["N", ...Array.from({ length: 9 }, (_, i) => "R" + (i+1)), dados.vida].filter(v => v && !["NOVO","1REF","2REF","3REF"].includes(v)))).map(v => <option key={v} value={v}>{v}</option>)}
                 <option value="NOVO">NOVO</option>
                 <option value="1REF">1ª REFORMA</option>
                 <option value="2REF">2ª REFORMA</option>
@@ -187,7 +215,7 @@ function AtualizarCadastro() {
               <input
                 type="number"
                 className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl font-bold outline-none focus:ring-2 focus:ring-blue-500"
-                value={dados.km_rodada || ""}
+                min="0" value={dados.km_rodada ?? ""}
                 onChange={(e) =>
                   setDados({ ...dados, km_rodada: e.target.value })
                 }
@@ -223,11 +251,12 @@ function AtualizarCadastro() {
             </div>
           </div>
 
-          <button
+          <p role="alert">{erro}</p>
+          <button disabled={salvando}
             type="submit"
             className="w-full bg-blue-600 hover:bg-blue-700 text-white font-black py-5 rounded-2xl shadow-xl transition-all active:scale-95 text-lg uppercase italic"
           >
-            Salvar Todas as Alterações
+            {salvando ? "Salvando…" : "Salvar pneu"}
           </button>
         </form>
       </div>

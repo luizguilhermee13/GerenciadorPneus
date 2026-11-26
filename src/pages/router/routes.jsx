@@ -1,8 +1,5 @@
 import { Routes, Route, Link, Navigate } from "react-router-dom";
 
-// LOGIN - Comentado temporariamente para evitar erro de compilação
-// import Login from "../components/Login";
-
 // Home
 import TelaInicial from "../Home/Home";
 
@@ -16,18 +13,8 @@ import InventarioPneus from "../Pneus/InventarioPneus";
 // Carros
 import CarrosInfo from "../Carros/CarrosInfo";
 
-// Calibragem, Equipamentos, Movimentações, Controle KM
-import Calibragem from "../Calibragem/Calibragem";
-import AtualizarCalibragem from "../Calibragem/Atualizar";
-import GraficoCalibragem from "../Calibragem/Grafico";
-import HistoricoCalibragem from "../Calibragem/Historico";
-import ImprimirCalibragem from "../Calibragem/Imprimir";
-import Equipamentos from "../Equipamentos/Equipamentos";
-import Movimentacoes from "../Movimentacoes/Movimentacoes";
-import AtualizarMovimentacoes from "../Movimentacoes/Atualizar";
-import GraficoMovimentacoes from "../Movimentacoes/Grafico";
-import HistoricoMovimentacoes from "../Movimentacoes/Historico";
-import ControleKM from "../ControleDeKM/ControleKM";
+import Operacoes from "../Operacoes/Operacoes";
+import { modulos } from "../Operacoes/painel";
 
 // REFORMADORA
 import ReformadoraHome from "../Reformadora/ReformadoraHome";
@@ -37,16 +24,6 @@ import ColetasFeitas from "../Reformadora/ColetasFeitas";
 import DadosImportantes from "../Reformadora/DadosImportantes";
 import HistoricoPneusRef from "../Reformadora/HistoricoPneusRef";
 import IndicadoresRecapagem from "../Reformadora/IndicadoresRecapagem";
-
-// --- COMPONENTE DE PROTEÇÃO (AJUSTADO) ---
-const RotaProtegida = ({ children }) => {
-  // Desativamos a verificação temporariamente para você conseguir acessar as páginas
-  // const estaAutenticado = localStorage.getItem("autenticado") === "true";
-  // if (!estaAutenticado) {
-  //   return <Navigate to="/login" replace />;
-  // }
-  return children;
-};
 
 const Pagina404 = () => (
   <div className="min-h-screen flex flex-col items-center justify-center bg-gray-50 p-8 text-center">
@@ -66,60 +43,35 @@ const Pagina404 = () => (
 export default function AppRoutes() {
   return (
     <Routes>
-      {/* ROTA DE LOGIN - Comentada para não dar erro de 'Login is not defined' */}
-      {/* <Route path="/login" element={<Login />} /> */}
-
       {/* ROTA RAIZ */}
       <Route
         path="/"
-        element={
-          <RotaProtegida>
-            <TelaInicial />
-          </RotaProtegida>
-        }
+        element={<TelaInicial />}
       />
 
       {/* MÓDULO PNEUS */}
       <Route path="/pneus">
+        <Route path="cadastro" element={<AtualizarCadastro />} />
+        <Route path="na-reforma" element={<Navigate to="/reformadora/consultar" replace />} />
         <Route
           index
-          element={
-            <RotaProtegida>
-              <PneusHome />
-            </RotaProtegida>
-          }
+          element={<PneusHome />}
         />
         <Route
           path="busca"
-          element={
-            <RotaProtegida>
-              <PesquisaPneus />
-            </RotaProtegida>
-          }
+          element={<PesquisaPneus />}
         />
         <Route
           path="inventario"
-          element={
-            <RotaProtegida>
-              <InventarioPneus />
-            </RotaProtegida>
-          }
+          element={<InventarioPneus />}
         />
         <Route
           path="remover"
-          element={
-            <RotaProtegida>
-              <PneusARemover />
-            </RotaProtegida>
-          }
+          element={<PneusARemover />}
         />
         <Route
           path="editar/:empresa/:fogo"
-          element={
-            <RotaProtegida>
-              <AtualizarCadastro />
-            </RotaProtegida>
-          }
+          element={<AtualizarCadastro />}
         />
       </Route>
 
@@ -127,170 +79,44 @@ export default function AppRoutes() {
       <Route path="/reformadora">
         <Route
           index
-          element={
-            <RotaProtegida>
-              <ReformadoraHome />
-            </RotaProtegida>
-          }
+          element={<ReformadoraHome />}
         />
         <Route
           path="enviar"
-          element={
-            <RotaProtegida>
-              <EnviarColeta />
-            </RotaProtegida>
-          }
+          element={<EnviarColeta />}
         />
         <Route
           path="atualizar"
-          element={
-            <RotaProtegida>
-              <AtualizarColeta />
-            </RotaProtegida>
-          }
+          element={<AtualizarColeta />}
         />
         <Route
           path="consultar"
-          element={
-            <RotaProtegida>
-              <ColetasFeitas />
-            </RotaProtegida>
-          }
+          element={<ColetasFeitas />}
         />
         <Route
           path="dados-importantes"
-          element={
-            <RotaProtegida>
-              <DadosImportantes />
-            </RotaProtegida>
-          }
+          element={<DadosImportantes />}
         />
         <Route
           path="historico"
-          element={
-            <RotaProtegida>
-              <HistoricoPneusRef />
-            </RotaProtegida>
-          }
+          element={<HistoricoPneusRef />}
         />
         <Route
           path="indicadores"
-          element={
-            <RotaProtegida>
-              <IndicadoresRecapagem />
-            </RotaProtegida>
-          }
+          element={<IndicadoresRecapagem />}
         />
       </Route>
 
-      {/* MÓDULO CARROS E OUTROS */}
-      <Route
-        path="/carros"
-        element={
-          <RotaProtegida>
-            <CarrosInfo />
-          </RotaProtegida>
-        }
-      />
-      <Route
-        path="/controle-km"
-        element={
-          <RotaProtegida>
-            <ControleKM />
-          </RotaProtegida>
-        }
-      />
-
-      {/* MÓDULO CALIBRAGEM */}
-      <Route path="/calibragem">
-        <Route
-          index
-          element={
-            <RotaProtegida>
-              <Calibragem />
-            </RotaProtegida>
-          }
-        />
-        <Route
-          path="atualizar"
-          element={
-            <RotaProtegida>
-              <AtualizarCalibragem />
-            </RotaProtegida>
-          }
-        />
-        <Route
-          path="grafico"
-          element={
-            <RotaProtegida>
-              <GraficoCalibragem />
-            </RotaProtegida>
-          }
-        />
-        <Route
-          path="historico"
-          element={
-            <RotaProtegida>
-              <HistoricoCalibragem />
-            </RotaProtegida>
-          }
-        />
-        <Route
-          path="imprimir"
-          element={
-            <RotaProtegida>
-              <ImprimirCalibragem />
-            </RotaProtegida>
-          }
-        />
-      </Route>
-
-      {/* MÓDULO MOVIMENTAÇÕES */}
-      <Route path="/movimentacoes">
-        <Route
-          index
-          element={
-            <RotaProtegida>
-              <Movimentacoes />
-            </RotaProtegida>
-          }
-        />
-        <Route
-          path="atualizar"
-          element={
-            <RotaProtegida>
-              <AtualizarMovimentacoes />
-            </RotaProtegida>
-          }
-        />
-        <Route
-          path="grafico"
-          element={
-            <RotaProtegida>
-              <GraficoMovimentacoes />
-            </RotaProtegida>
-          }
-        />
-        <Route
-          path="historico"
-          element={
-            <RotaProtegida>
-              <HistoricoMovimentacoes />
-            </RotaProtegida>
-          }
-        />
-      </Route>
-
-      {/* MÓDULO EQUIPAMENTOS */}
-      <Route
-        path="/equipamentos"
-        element={
-          <RotaProtegida>
-            <Equipamentos />
-          </RotaProtegida>
-        }
-      />
-
+      <Route path="/carros" element={<CarrosInfo />} />
+      {Object.keys(modulos).map(tipo => (
+        <Route key={tipo} path={tipo} element={<Operacoes tipo={tipo} />} />
+      ))}
+      {Object.keys(modulos).map(tipo => (
+        <Route key={tipo} path={"demo/" + tipo} element={<Operacoes tipo={tipo} demo />} />
+      ))}
+      <Route path="/demo" element={<Navigate to="/demo/movimentacoes" replace />} />
+      <Route path="/calibragem/:antiga" element={<Navigate to="/calibragem" replace />} />
+      <Route path="/movimentacoes/:antiga" element={<Navigate to="/movimentacoes" replace />} />
       {/* 404 */}
       <Route path="*" element={<Pagina404 />} />
     </Routes>

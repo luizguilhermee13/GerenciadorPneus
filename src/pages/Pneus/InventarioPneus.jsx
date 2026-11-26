@@ -12,6 +12,8 @@ import {
 } from "lucide-react";
 
 export default function AuditoriaInventario() {
+  const [erro, setErro] = useState("");
+  const [salvando, setSalvando] = useState(false);
   const [carros, setCarros] = useState([]);
   const [garagens, setGaragens] = useState([]);
   const [carrosFiltrados, setCarrosFiltrados] = useState([]);
@@ -22,7 +24,7 @@ export default function AuditoriaInventario() {
 
   // Controle de qual inventário está sendo feito
   const [nomeInventario, setNomeInventario] = useState(
-    "Inventário 4 - Março/2026",
+    "Inventário - " + new Date().toLocaleDateString("pt-BR", { month: "long", year: "numeric" }),
   );
   const [dataInventario, setDataInventario] = useState(
     new Date().toISOString().split("T")[0],
@@ -55,28 +57,30 @@ export default function AuditoriaInventario() {
       );
     }
     if (filtroCarro) {
-      resultado = resultado.filter((c) => c.numero_carro.includes(filtroCarro));
+      resultado = resultado.filter((c) => String(c.numero_carro).includes(filtroCarro));
     }
     setCarrosFiltrados(resultado);
   }, [filtroCarro, garagemAtiva, carros]);
 
   const fetchDadosIniciais = async () => {
     // Busca Carros
-    const { data: dataCarros } = await supabase
+    const { data: dataCarros, error: erroCarros } = await supabase
       .from("carros")
       .select("*")
       .eq("status", "ATIVO");
+    if (erroCarros) setErro(erroCarros.message);
     if (dataCarros)
       setCarros(
         dataCarros.sort((a, b) =>
-          a.numero_carro.localeCompare(b.numero_carro, undefined, {
+          String(a.numero_carro).localeCompare(String(b.numero_carro), undefined, {
             numeric: true,
           }),
         ),
       );
 
     // Busca Garagens para o Filtro
-    const { data: dataGaragens } = await supabase.from("garagens").select("*");
+    const { data: dataGaragens, error: erroGaragens } = await supabase.from("garagens").select("*");
+    if (erroGaragens) setErro(erroGaragens.message);
     if (dataGaragens) setGaragens(dataGaragens);
   };
 
@@ -97,6 +101,8 @@ export default function AuditoriaInventario() {
       );
     }
 
+    if (salvando) return;
+    setSalvando(true);
     const { error } = await supabase.from("auditoria_inventario").insert([
       {
         carro_id: carroSelecionado.id,
@@ -109,6 +115,7 @@ export default function AuditoriaInventario() {
       },
     ]);
 
+    setSalvando(false);
     if (error) alert("Erro: " + error.message);
     else {
       alert("Auditoria do carro " + carroSelecionado.numero_carro + " salva!");
@@ -123,6 +130,7 @@ export default function AuditoriaInventario() {
       className="min-h-screen bg-slate-50 p-6 font-sans text-slate-900"
       onPaste={handlePaste}
     >
+      {erro && <p role="alert">Falha ao consultar inventário. {erro}</p>}
       {!carroSelecionado ? (
         <div className="max-w-6xl mx-auto">
           {/* HEADER E FILTROS */}
@@ -166,7 +174,7 @@ export default function AuditoriaInventario() {
             {carrosFiltrados.map((carro) => (
               <button
                 key={carro.id}
-                onClick={() => setCarroSelecionado(carro)}
+                onClick={() => { setAuditoria({}); setImagemColada(null); setCarroSelecionado(carro); }}
                 className="bg-white p-6 rounded-[30px] border-2 border-transparent hover:border-blue-500 hover:shadow-xl transition-all text-center"
               >
                 <div className="text-3xl font-black italic text-slate-700">
@@ -282,7 +290,7 @@ export default function AuditoriaInventario() {
               </div>
 
               <button
-                onClick={salvarAuditoria}
+                disabled={salvando} onClick={salvarAuditoria}
                 className="w-full mt-10 bg-slate-900 text-white py-6 rounded-[30px] font-black text-xl flex items-center justify-center gap-3 hover:bg-blue-600 transition-all shadow-xl"
               >
                 <Save /> SALVAR CONFERÊNCIA

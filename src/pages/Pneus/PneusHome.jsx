@@ -11,6 +11,7 @@ export default function PneusHome() {
   });
   const [loading, setLoading] = useState(true);
 
+  const [erro, setErro] = useState("");
   useEffect(() => {
     async function carregarDados() {
       try {
@@ -18,6 +19,8 @@ export default function PneusHome() {
         const { data, error } = await supabase
           .from("contagem_pneus_view")
           .select("*");
+        if (error) throw error;
+        if (!data?.length) throw new Error("Resumo indisponível.");
         if (data && data.length > 0) {
           const info = data[0];
           setResumo({
@@ -27,7 +30,7 @@ export default function PneusHome() {
           });
         }
       } catch (error) {
-        console.error("Erro:", error.message);
+        setErro(error.message);
       } finally {
         setLoading(false);
       }
@@ -55,7 +58,7 @@ export default function PneusHome() {
       color: "bg-green-100",
     },
     {
-      title: "Na Reformadora",
+      title: "Consultar coletas",
       icon: "⚙️",
       path: "/pneus/na-reforma",
       color: "bg-yellow-100",
@@ -96,7 +99,7 @@ export default function PneusHome() {
         <h2 className="text-center font-bold text-gray-500 mb-8 text-xs uppercase tracking-widest">
           Resumo da Frota
         </h2>
-        {loading ? (
+        {erro ? <p role="alert">Falha ao consultar resumo. {erro}</p> : loading ? (
           <p className="text-center animate-pulse text-gray-400">
             Carregando...
           </p>

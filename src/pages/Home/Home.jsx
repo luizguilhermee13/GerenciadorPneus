@@ -44,81 +44,20 @@ function TelaInicial() {
       path: "/equipamentos",
       color: "bg-blue-50",
     },
-    {
-      img: "assets/fechadoPage.png",
-      label: "Em breve",
-      path: "#",
-      color: "bg-gray-100",
-    },
-    {
-      img: "assets/fechadoPage.png",
-      label: "Em breve",
-      path: "#",
-      color: "bg-gray-100",
-    },
-    {
-      img: "assets/fechadoPage.png",
-      label: "Em breve",
-      path: "#",
-      color: "bg-gray-100",
-    },
+    { img: "assets/imgsCards.png", label: "Demonstração", path: "/demo", color: "bg-green-50" },
   ];
-
   return (
-    <div className="min-h-screen bg-white flex items-center justify-center p-4">
-      {/* max-w-full e gap maior para dar imponência aos cards */}
-      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-8 w-full ">
-        {topicos.map((topico, index) => {
-          const isLocked = topico.path === "#";
-
-          const cardBaseStyle = `
-            ${topico.color} 
-            aspect-square 
-            rounded-[2rem] 
-            flex flex-col items-center justify-center 
-            overflow-hidden
-            transition-all duration-300 
-            border border-gray-100
-          `;
-
-          const content = (
-            <div
-              className={`${cardBaseStyle} ${
-                !isLocked
-                  ? "hover:shadow-2xl hover:-translate-y-3 cursor-pointer shadow-md"
-                  : "opacity-40 cursor-not-allowed"
-              }`}
-            >
-              {/* Container da Imagem ocupando quase tudo */}
-              <div className="relative w-full h-full flex items-center justify-center p-2">
-                <img
-                  src={topico.img}
-                  alt={topico.label}
-                  className="w-full h-full object-contain"
-                />
-
-                {/* Texto sobreposto ou na base com fundo semitransparente se preferir preenchimento total */}
-                <div className="absolute bottom-3 w-full px-2">
-                  <p className="text-center font-black text-gray-800 text-base md:text-xl uppercase tracking-tighter">
-                    {topico.label}
-                  </p>
-                </div>
-              </div>
-            </div>
-          );
-
-          if (isLocked) {
-            return <div key={index}>{content}</div>;
-          }
-
-          return (
-            <Link key={index} to={topico.path} className="no-underline">
-              {content}
-            </Link>
-          );
-        })}
+    <main className="min-h-screen bg-white p-5 md:p-10">
+      <h1 className="mb-6 text-2xl font-bold text-slate-800">Gerenciador de Pneus</h1>
+      <div className="mx-auto grid max-w-6xl grid-cols-2 gap-4 md:grid-cols-4">
+        {topicos.map(({ path, img, label, color }) => (
+          <Link key={path} to={path} className={color + " rounded-2xl p-3 text-center shadow-sm hover:shadow-lg"}>
+            <img src={"/" + img} alt="" className="mx-auto aspect-square w-full object-contain" />
+            <span className="font-bold">{label}</span>
+          </Link>
+        ))}
       </div>
-    </div>
+    </main>
   );
 }
 

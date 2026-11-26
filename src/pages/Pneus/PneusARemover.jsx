@@ -16,6 +16,7 @@ import {
 
 const PneusARemover = () => {
   const [pneus, setPneus] = useState([]);
+  const [erro, setErro] = useState("");
   const [loading, setLoading] = useState(true);
   const [filtro, setFiltro] = useState("");
   const [pneuSelecionado, setPneuSelecionado] = useState(null);
@@ -31,6 +32,7 @@ const PneusARemover = () => {
       .from("pneus_limpeza")
       .select("*")
       .order("dias_parados", { ascending: false });
+    setErro(error?.message || "");
     if (!error) setPneus(data);
     setLoading(false);
   }; // Lógica dos Contadores (Comparador)
@@ -68,7 +70,8 @@ const PneusARemover = () => {
         foto_movimentacao: pneuSelecionado.foto_movimentacao,
         analisado: true,
       })
-      .eq("id", pneuSelecionado.id);
+      .eq("id", pneuSelecionado.id).select("id").single();
+    if (error) alert("Falha ao salvar a análise. " + error.message);
 
     if (!error) {
       setPneuSelecionado(null);
@@ -78,8 +81,8 @@ const PneusARemover = () => {
 
   const pneusFiltrados = pneus.filter(
     (p) =>
-      p.numero_pneu.toLowerCase().includes(filtro.toLowerCase()) ||
-      p.empresa.toLowerCase().includes(filtro.toLowerCase()),
+      String(p.numero_pneu ?? "").toLowerCase().includes(filtro.toLowerCase()) ||
+      String(p.empresa ?? "").toLowerCase().includes(filtro.toLowerCase()),
   );
 
   return (
@@ -188,7 +191,7 @@ const PneusARemover = () => {
                  {" "}
         </header>
                {" "}
-        {loading ? (
+        {erro ? <p role="alert">Falha ao consultar a base. {erro}</p> : loading ? (
           <div className="flex flex-col items-center justify-center p-20">
                        {" "}
             <Loader2 className="animate-spin text-blue-600 mb-4" size={50} />   
