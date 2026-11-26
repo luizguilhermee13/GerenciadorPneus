@@ -1,7 +1,73 @@
-#root {
-  margin: 0 auto;
-  padding: 0;
-  text-align: center;
-  
+:root {
+  --frota-verde: #009999;
+  --frota-escuro: #006666;
+  --frota-fundo: #f0f2f5;
+  --frota-borda: #dde1e7;
+  --frota-texto: #1a202c;
+  --frota-secundario: #586374;
 }
-
+body { margin: 0; background: var(--frota-fundo); color: var(--frota-texto); font: 400 1rem/1.5 Inter,Arial,sans-serif; }
+.frota-layout { display: grid; grid-template-columns: 240px minmax(0,1fr); min-height: 100dvh; }
+.frota-coluna,.frota-conteudo { min-width: 0; }
+.frota-lateral { position: sticky; top: 0; height: 100dvh; background: white; border-right: 1px solid var(--frota-borda); overflow-y: auto; }
+.frota-marca { min-height: 80px; display: flex; align-items: center; gap: 10px; padding: 12px 16px; border-bottom: 1px solid var(--frota-borda); text-decoration: none; color: var(--frota-escuro); font-weight: 750; line-height: 1.25; }
+.frota-marca > span,.frota-icone { display: inline-grid; place-items: center; flex: 0 0 auto; border-radius: 9px; }
+.frota-marca > span { width: 40px; height: 40px; color: white; background: var(--frota-verde); }
+.frota-marca small,.frota-header small { display: block; margin-top: 3px; font-size: .8rem; font-weight: 450; color: var(--frota-secundario); }
+.frota-links { display: grid; gap: 5px; padding: 16px 10px; }
+.frota-links a { display: flex; align-items: center; gap: 13px; padding: 10px 14px; color: var(--frota-secundario); font-weight: 600; border-radius: 7px; }
+.frota-links a:hover,.frota-abas a:hover { background: #e6f7f7; color: var(--frota-escuro); }
+.frota-links a.active { background: #007e7e; color: white; }
+.frota-header { height: 80px; display: flex; align-items: center; gap: 12px; padding: 0 clamp(16px,3vw,36px); border-bottom: 1px solid var(--frota-borda); background: white; }
+.frota-header strong { font-size: 1.3rem; }
+.frota-icone { width: 39px; height: 39px; background: #e6f7f7; color: var(--frota-escuro); }
+.frota-abas { display: flex; overflow-x: auto; gap: 6px; padding: 10px 18px; background: white; border-bottom: 1px solid var(--frota-borda); }
+.frota-abas a { flex-shrink: 0; padding: 5px 10px; border-radius: 5px; font-size: .9rem; color: var(--frota-secundario); }
+.frota-abas a.active { color: var(--frota-escuro); background: #e6f7f7; font-weight: 700; }
+.frota-dashboard { padding: clamp(16px,3vw,36px); max-width: 1560px; margin: 0 auto; }
+.frota-titulo { display: flex; align-items: center; justify-content: space-between; margin-bottom: 18px; gap: 10px; }
+.frota-titulo h1 { font-size: clamp(1.3rem,2.6vw,1.75rem); font-weight: 700; }
+.frota-titulo button,.frota-menu { display: inline-flex; align-items: center; gap: 7px; padding: 8px 14px; border-radius: 6px; background: #007e7e; color: white; font-weight: 600; cursor: pointer; }
+.frota-titulo button:disabled { opacity: .65; }
+.frota-metricas,.frota-paineis { display: grid; gap: 16px; }
+.frota-metricas { grid-template-columns: repeat(4,minmax(0,1fr)); }
+.frota-metricas a,.frota-card,.frota-conteudo .operacoes { background: white; border: 1px solid var(--frota-borda); border-radius: 8px; box-shadow: 0 2px 5px #1828350a; }
+.frota-metricas a { padding: 18px; display: grid; justify-items: start; gap: 6px; }
+.frota-metricas a:hover { border-color: var(--frota-verde); }
+.frota-metricas small { font-size: .87rem; color: var(--frota-secundario); }
+.frota-metricas strong { font-size: 1.85rem; line-height: 1.15; }
+.frota-paineis { grid-template-columns: repeat(2,minmax(0,1fr)); margin: 18px 0; }
+.frota-card { padding: 20px; min-width: 0; }
+.frota-card h2 { font-size: 1.12rem; font-weight: 700; }
+.frota-card > p { color: var(--frota-secundario); font-size: .85rem; margin: 2px 0 16px; }
+.frota-faixa { display: grid; grid-template-columns: 1fr auto; gap: 3px; margin: 12px 0; font-size: .85rem; }
+.frota-faixa > div { grid-column: span 2; height: 7px; border-radius: 4px; background: #edf0f3; overflow: hidden; }
+.frota-faixa i { display:block; height: 100%; }
+.frota-tabela { overflow-x:auto; }
+.frota-tabela table { width: 100%; border-collapse: collapse; font-size: .85rem; }
+.frota-tabela th,.frota-tabela td { padding: 8px; text-align: left; border-bottom: 1px solid var(--frota-borda); }
+.frota-tabela th,.frota-conteudo .operacoes th { background: #007e7e; color: white; }
+.frota-tabela tbody tr:nth-child(even) { background: #f2faf8; }
+.frota-link { display: inline-flex; align-items: center; gap: 4px; color: var(--frota-escuro); font-weight: 650; margin-top: 16px; }
+.frota-conteudo .operacoes { margin: 16px; max-width: none; }
+.frota-conteudo .operacoes button,.frota-conteudo .operacoes nav a[aria-current="page"] { background: #007e7e; }
+.frota-conteudo .operacoes nav a { color: var(--frota-escuro); background: #e6f7f7; }
+.frota-conteudo .operacoes nav a[aria-current="page"] { color: white; }
+.frota-conteudo .min-h-screen { min-height: calc(100dvh - 80px); }
+.frota-conteudo .bg-slate-50.min-h-screen,.frota-conteudo .bg-gray-100.min-h-screen { background: var(--frota-fundo); }
+.frota-menu { display: none; }
+.frota-drawer { position: fixed; inset: 0 auto 0 0; margin: 0; padding: 0; width: min(300px,90vw); height: 100dvh; max-height: none; background: white; border: 0; }
+.frota-drawer::backdrop { background: #172a4080; }
+.frota-fechar { float: right; padding: 9px; cursor: pointer; }
+@media(max-width: 1050px) { .frota-metricas { grid-template-columns: repeat(2,minmax(0,1fr)); } }
+@media(max-width: 768px) {
+  .frota-layout { display: block; } .frota-lateral { display: none; }
+  .frota-menu { display: inline-flex; padding: 9px; } .frota-header { height: 68px; }
+  .frota-abas { padding-inline: 10px; } .frota-conteudo .operacoes { margin: 10px; }
+  .frota-paineis { grid-template-columns: 1fr; } .frota-metricas,.frota-paineis { gap: 10px; }
+}
+@media print { .frota-layout { display:block; } .frota-lateral,.frota-header,.frota-abas,.frota-drawer,.frota-titulo button { display:none; } }
+.frota-atalhos { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(190px,100%),1fr)); gap:12px; margin-bottom:18px; }
+.frota-atalhos a { display:flex; align-items:center; gap:12px; padding:16px; border:1px solid var(--frota-borda); background:white; border-radius:8px; font-weight:650; }
+.frota-atalhos a:hover { border-color:var(--frota-verde); }
+.frota-atalhos small { display:block; font-weight:400; color:var(--frota-secundario); }
