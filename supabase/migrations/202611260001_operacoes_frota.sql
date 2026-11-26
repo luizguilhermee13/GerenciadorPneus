@@ -42,12 +42,12 @@ begin
   end if;
   if new.tipo in ('calibragem','movimentacoes') then
     select posicao into new.origem from public.pneus
-      where empresa = new.empresa and numero_fogo = new.numero_fogo for update;
+      where "Emp" = new.empresa and "Nr Pneu" = new.numero_fogo for update;
     if not found then raise exception 'Pneu não encontrado para essa empresa.'; end if;
     if new.tipo = 'movimentacoes' then
       if new.origem is not distinct from new.destino then raise exception 'O pneu já está nessa posição.'; end if;
       update public.pneus set posicao = new.destino
-        where empresa = new.empresa and numero_fogo = new.numero_fogo;
+        where "Emp" = new.empresa and "Nr Pneu" = new.numero_fogo;
       if not found then raise exception 'Sem acesso para atualizar o pneu.'; end if;
     end if;
   elsif new.tipo = 'controle-km' then

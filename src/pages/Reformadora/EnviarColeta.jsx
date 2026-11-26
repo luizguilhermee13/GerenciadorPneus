@@ -35,7 +35,7 @@ const MEDIDAS_LISTA = [
   "235/75R17.5",
 ];
 
-const EMPRESAS_LISTA = ["027", "028", "077"];
+const EMPRESAS_LISTA = ["27", "28", "77", "027", "028", "077"];
 
 const GARAGENS = [
   { id: 1, nome: "SÃO FRANCISCO" },
@@ -45,6 +45,7 @@ const GARAGENS = [
 
 function EnviarColeta() {
   const navigate = useNavigate();
+  const pedidoRef = useRef(crypto.randomUUID());
   const fileInputRef = useRef(null);
   const [pneus, setPneus] = useState([]);
   const [loading, setLoading] = useState(false);
@@ -93,8 +94,8 @@ function EnviarColeta() {
 
       const { data: pneuDb } = await supabase
         .from("pneus")
-        .select("*")
-        .eq("numero_fogo", item)
+        .select('*,empresa:"Emp"')
+        .eq("Nr Pneu", item)
         .maybeSingle();
 
       const medida = pneuDb?.medida || "275/80R22.5";
@@ -174,60 +175,15 @@ function EnviarColeta() {
 
     setLoading(true);
     try {
-      // 1. Cria a Coleta Principal
-      const { data: coleta, error: errC } = await supabase
-        .from("coletas")
-        .insert([
-          {
-            numero_nota: cabecalho.numeroNota,
-            data_envio: cabecalho.dataColeta,
-            id_garagem: parseInt(cabecalho.id_garagem),
-            id_reformadora: parseInt(cabecalho.id_reformadora),
-            status: "ABERTA",
-          },
-        ])
-        .select()
-        .single();
-
-      if (errC) throw errC;
-
-      // 2. Prepara os itens para inserção em lote
-      const itensParaInserir = pneus.map((p) => ({
-        id_coleta: coleta.id, // Chave estrangeira ligando à coleta recém-criada
-        numero_fogo: p.fogo,
-        medida: p.medida,
-        marca: p.marca,
-        modelo: p.desenho,
-        desenho: p.desenho,
-        dot: p.dot,
-        vida: String(p.vida),
-        valor_reforma: p.preco,
-        motivo_saida: p.motivo,
-        status_item: "NA REFORMADORA",
-      }));
-
-      const { error: errItens } = await supabase
-        .from("itens_coleta")
-        .insert(itensParaInserir);
-
-      if (errItens) throw errItens;
-
-      // 3. Atualiza a tabela mestre de pneus (Upsert)
-      for (const p of pneus) {
-        await supabase.from("pneus").upsert(
-          {
-            empresa: p.empresa,
-            numero_fogo: p.fogo,
-            medida: p.medida,
-            marca: p.marca,
-            dot: p.dot,
-            vida: String(p.vida),
-            desenho: p.desenho,
-          },
-          { onConflict: "empresa, numero_fogo" },
-        );
-      }
-
+      const { error } = await supabase.rpc("registrar_coleta_frota", {
+        nota: cabecalho.numeroNota.trim(),
+        envio: cabecalho.dataColeta,
+        garagem: Number(cabecalho.id_garagem),
+        reformadora: Number(cabecalho.id_reformadora),
+        linhas: pneus,
+        pedido: pedidoRef.current,
+      });
+      if (error) throw error;
       alert("Coleta salva com sucesso!");
       navigate("/reformadora");
     } catch (e) {

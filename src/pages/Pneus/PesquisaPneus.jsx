@@ -47,9 +47,9 @@ function TelaPneus() {
 
         let query = supabase
           .from("pneus")
-          .select("*", { count: "exact" })
+          .select('*,empresa:"Emp",numero_fogo:"Nr Pneu"', { count: "exact" })
           .order("data_entrada", { ascending: false })
-          .order("empresa").order("numero_fogo").range(de, ate);
+          .order("Emp").order("Nr Pneu").range(de, ate);
 
         for (const [campo, termo] of Object.entries(filtros)) {
           if (termo.trim()) query = query.ilike(campo, `%${termo.trim()}%`);
@@ -72,7 +72,7 @@ function TelaPneus() {
 
   const handlePesquisar = () => {
     setPagina(0);
-    setFiltros({ empresa: filtroEmpresa, numero_fogo: filtroFogo, medida: filtroMedida,
+    setFiltros({ Emp: filtroEmpresa, "Nr Pneu": filtroFogo, medida: filtroMedida,
       centro_custo: filtroCentroCusto, desenho: filtroDesenho });
   };
 

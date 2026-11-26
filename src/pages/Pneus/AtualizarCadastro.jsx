@@ -26,9 +26,9 @@ function AtualizarCadastro() {
       try {
         const { data, error } = await supabase
           .from("pneus")
-          .select("*")
-          .eq("empresa", empresa)
-          .eq("numero_fogo", fogo)
+          .select('empresa:"Emp",numero_fogo:"Nr Pneu",dot,marca,medida,desenho,sulco_atual,vida,km_rodada,posicao,centro_custo')
+          .eq("Emp", empresa)
+          .eq("Nr Pneu", fogo)
           .maybeSingle();
 
         if (!ativo) return;
@@ -60,10 +60,17 @@ function AtualizarCadastro() {
         campos[chave] = typeof valor === "string" ? valor.trim() || null : valor;
       }
       if (novo && (!campos.empresa || !campos.numero_fogo)) throw new Error("Informe empresa e número de fogo.");
+      if (novo) {
+        campos["Emp"] = campos.empresa;
+        campos["Nr Pneu"] = campos.numero_fogo;
+        campos.uid = campos.empresa + "-" + campos.numero_fogo;
+        delete campos.empresa;
+        delete campos.numero_fogo;
+      }
       if (Object.keys(campos).length) {
         const consulta = novo ? supabase.from("pneus").insert(campos)
-          : supabase.from("pneus").update(campos).eq("empresa", empresa).eq("numero_fogo", fogo);
-        const { error } = await consulta.select("numero_fogo").single();
+          : supabase.from("pneus").update(campos).eq("Emp", empresa).eq("Nr Pneu", fogo);
+        const { error } = await consulta.select("uid").single();
         if (error) throw error;
       }
       navigate("/pneus/busca");

@@ -9,7 +9,7 @@ create function auth.jwt() returns jsonb language sql as $$
   select jsonb_build_object('app_metadata',jsonb_build_object('frota_operador',current_setting('teste.operador', true)))
 $$;
 grant usage on schema auth to authenticated;
-create table public.pneus(empresa text, numero_fogo text, posicao text, primary key(empresa,numero_fogo));
+create table public.pneus("Emp" text, "Nr Pneu" text, posicao text, primary key("Emp","Nr Pneu"));
 create table public.carros(numero_carro integer primary key);
 insert into public.pneus values ('27','00123','ESTOQUE'),('28','00123','DE');
 insert into public.carros values (1001);
@@ -27,8 +27,8 @@ do $$
 begin
   if (select count(*) from public.frota_registros) <> 4
     or (select origem from public.frota_registros where tipo='movimentacoes') <> 'ESTOQUE'
-    or (select posicao from public.pneus where empresa='27') <> 'DD'
-    or (select posicao from public.pneus where empresa='28') <> 'DE' then
+    or (select posicao from public.pneus where "Emp"='27') <> 'DD'
+    or (select posicao from public.pneus where "Emp"='28') <> 'DE' then
     raise exception 'Falha no histórico ou na atualização de posição.';
   end if;
   begin
@@ -48,6 +48,6 @@ begin
     raise exception 'Inserção indevida.';
   exception when insufficient_privilege then null;
   end;
-  if (select posicao from public.pneus where empresa='27') <> 'DD' then raise exception 'A posição não foi revertida.'; end if;
+  if (select posicao from public.pneus where "Emp"='27') <> 'DD' then raise exception 'A posição não foi revertida.'; end if;
 end;
 $$;

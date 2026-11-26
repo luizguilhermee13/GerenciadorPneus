@@ -18,6 +18,7 @@ const PneusARemover = () => {
   const [pneus, setPneus] = useState([]);
   const [erro, setErro] = useState("");
   const [loading, setLoading] = useState(true);
+  const [incluindo, setIncluindo] = useState(false);
   const [filtro, setFiltro] = useState("");
   const [pneuSelecionado, setPneuSelecionado] = useState(null);
   const [imagemExpandida, setImagemExpandida] = useState(null);
@@ -79,6 +80,26 @@ const PneusARemover = () => {
     }
   };
 
+  async function incluir(event) {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const empresa = form.empresa.value.trim();
+    const fogo = form.fogo.value.trim();
+    setIncluindo(true);
+    try {
+      const { data, error } = await supabase.from("pneus").select("localizacao")
+        .eq("Emp", empresa).eq("Nr Pneu", fogo).single();
+      if (error) throw new Error("Confira a empresa e o número de fogo no cadastro.");
+      const { error: falha } = await supabase.from("pneus_limpeza").insert({
+        empresa, numero_pneu: fogo, localizacao: data.localizacao, dias_parados: Number(form.dias.value)
+      });
+      if (falha) throw falha;
+      form.reset();
+      await fetchPneus();
+    } catch (erro) { setErro(erro.code === "23505" ? "Este pneu já está na lista." : erro.message); }
+    finally { setIncluindo(false); }
+  }
+
   const pneusFiltrados = pneus.filter(
     (p) =>
       String(p.numero_pneu ?? "").toLowerCase().includes(filtro.toLowerCase()) ||
@@ -90,6 +111,12 @@ const PneusARemover = () => {
            {" "}
       <div className="max-w-6xl mx-auto">
                 {/* HEADER & COMPARADOR */}       {" "}
+        <form onSubmit={incluir} className="operacoes">
+          <label>Empresa <input name="empresa" required /></label>
+          <label>Número de fogo <input name="fogo" required /></label>
+          <label>Dias parados <input name="dias" type="number" min="0" required /></label>
+          <button disabled={incluindo}>Incluir para análise</button>
+        </form>
         <header className="mb-12">
                    {" "}
           <div className="text-center mb-10">
