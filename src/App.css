@@ -1,7 +1,41 @@
-#root {
-  margin: 0 auto;
-  padding: 0;
-  text-align: center;
-  
-}
-
+#root { min-height: 100vh; }
+.fleet-shell { --fleet-primary:#009999; --fleet-border:#dde1e7; --fleet-page:#f0f2f5; display:grid; grid-template-columns:240px minmax(0,1fr); min-height:100vh; background:var(--fleet-page); color:#1a202c; font-family:Inter,Arial,sans-serif; }
+.fleet-sidebar { position:sticky; top:0; height:100dvh; overflow-y:auto; background:white; border-right:1px solid var(--fleet-border); z-index:40; }
+.fleet-brand { display:flex; align-items:center; gap:10px; padding:20px 13px; min-height:80px; border-bottom:1px solid var(--fleet-border); color:#007979; font-size:17px; font-weight:700; line-height:1.2; text-decoration:none; }
+.fleet-brand small,.fleet-header small { display:block; color:#6b7280; font-weight:400; font-size:13px; margin-top:4px; }
+.fleet-brand-icon { background:var(--fleet-primary); color:white; padding:9px; border-radius:8px; flex-shrink:0; }
+.fleet-sidebar nav { display:grid; gap:6px; padding:12px 9px; }
+.fleet-nav { display:flex; align-items:center; gap:12px; border-radius:8px; padding:12px; color:#4b5563; font-size:15px; font-weight:500; text-decoration:none; }
+.fleet-nav svg { flex-shrink:0; }
+.fleet-nav:hover { background:#e6f7f7; color:#006666; }
+.fleet-nav-active,.fleet-nav-active:hover { background:#007f80; color:white; }
+.fleet-body,.fleet-main { min-width:0; }
+.fleet-header { display:flex; align-items:center; gap:14px; min-height:80px; padding:16px 28px; border-bottom:1px solid var(--fleet-border); background:white; }
+.fleet-header strong { font-size:20px; }
+.fleet-toggle,.fleet-backdrop { display:none; }
+.fleet-dashboard { padding:24px; display:grid; gap:16px; text-align:left; font-weight:400; }
+.fleet-dashboard h1 { font-size:24px; font-weight:700; }
+.fleet-dashboard h2 { font-size:17px; font-weight:650; margin-bottom:12px; }
+.fleet-toolbar { display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; }
+.fleet-toolbar p,.fleet-muted { color:#6b7280; font-size:13px; }
+.fleet-action { background:#007f80; color:white; padding:9px 15px; border-radius:7px; display:inline-flex; align-items:center; gap:8px; cursor:pointer; font-weight:600; }
+.fleet-action:hover { background:#006666; }
+.fleet-action:disabled { opacity:.55; cursor:wait; }
+.fleet-panel,.fleet-kpi { background:white; border:1px solid var(--fleet-border); border-radius:10px; padding:17px; min-width:0; }
+.fleet-kpis { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:12px; }
+.fleet-kpi span { display:block; color:#6b7280; font-size:13px; }
+.fleet-kpi strong { display:block; font-size:28px; margin-top:8px; color:#006666; font-weight:700; }
+.fleet-filters { display:flex; gap:12px; flex-wrap:wrap; align-items:end; }
+.fleet-filters label { display:grid; gap:5px; font-size:13px; min-width:120px; }
+.fleet-filters select { background:#f8fafc; border:1px solid var(--fleet-border); padding:8px; border-radius:6px; max-width:100%; }
+.fleet-charts { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }
+.fleet-plot { width:100%; height:290px; min-width:0; }
+.fleet-scroll { overflow-x:auto; }
+.fleet-table { width:100%; border-collapse:collapse; font-size:13px; white-space:nowrap; }
+.fleet-table th,.fleet-table td { padding:10px 12px; border-bottom:1px solid #dde1e7; text-align:left; }
+.fleet-table th { background:#007f80; color:white; font-weight:600; }
+.fleet-table tr:nth-child(even) { background:#f2faf8; }
+.fleet-warning { border:1px solid #f0cf8a; border-radius:8px; padding:12px; color:#854d0e; background:#fffaf0; font-size:13px; }
+.fleet-error { color:#991b1b; background:#fef2f2; padding:14px; border-radius:8px; }
+@media(max-width:1000px){ .fleet-charts { grid-template-columns:minmax(0,1fr); } }
+@media(max-width:768px){ .fleet-shell { grid-template-columns:minmax(0,1fr); } .fleet-sidebar { position:fixed; left:0; top:0; width:min(260px,85vw); transform:translateX(-100%); transition:transform .2s; visibility:hidden; } .fleet-sidebar-open { transform:none; visibility:visible; } .fleet-backdrop { display:block; position:fixed; inset:0; background:#0006; z-index:39; } .fleet-toggle { display:block; cursor:pointer; } .fleet-header { padding:12px 16px; min-height:64px; } .fleet-dashboard { padding:12px; } .fleet-kpis { grid-template-columns:repeat(auto-fit,minmax(130px,1fr)); } }

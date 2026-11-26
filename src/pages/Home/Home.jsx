@@ -1,125 +1,120 @@
+import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
+import { RefreshCw } from "lucide-react";
+import { BarChart, Bar, XAxis, YAxis, Tooltip, CartesianGrid, ResponsiveContainer, LabelList } from "recharts";
+import { supabase } from "../../services/supabaseClient";
 
-function TelaInicial() {
-  const topicos = [
-    {
-      img: "assets/pneusPage.png",
-      label: "Pneus",
-      path: "/pneus",
-      color: "bg-blue-50",
-    },
-    {
-      img: "assets/reformaddoraPage.png",
-      label: "Recapagem",
-      path: "/reformadora",
-      color: "bg-orange-50",
-    },
-    {
-      img: "assets/movimentacoesPage.png",
-      label: "Movimentações",
-      path: "/movimentacoes",
-      color: "bg-orange-50",
-    },
-    {
-      img: "assets/calibragemPage.png",
-      label: "Calibragem",
-      path: "/calibragem",
-      color: "bg-blue-50",
-    },
-    {
-      img: "assets/carrosPage.png",
-      label: "Carros",
-      path: "/carros",
-      color: "bg-green-50",
-    },
-    {
-      img: "assets/fechadoPage.png",
-      label: "Controle KM",
-      path: "/controle-km",
-      color: "bg-blue-50",
-    },
-    {
-      img: "assets/equipamentosPage.png",
-      label: "Equipamentos",
-      path: "/equipamentos",
-      color: "bg-blue-50",
-    },
-    {
-      img: "assets/fechadoPage.png",
-      label: "Em breve",
-      path: "#",
-      color: "bg-gray-100",
-    },
-    {
-      img: "assets/fechadoPage.png",
-      label: "Em breve",
-      path: "#",
-      color: "bg-gray-100",
-    },
-    {
-      img: "assets/fechadoPage.png",
-      label: "Em breve",
-      path: "#",
-      color: "bg-gray-100",
-    },
-  ];
-
-  return (
-    <div className="min-h-screen bg-white flex items-center justify-center p-4">
-      {/* max-w-full e gap maior para dar imponência aos cards */}
-      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-8 w-full ">
-        {topicos.map((topico, index) => {
-          const isLocked = topico.path === "#";
-
-          const cardBaseStyle = `
-            ${topico.color} 
-            aspect-square 
-            rounded-[2rem] 
-            flex flex-col items-center justify-center 
-            overflow-hidden
-            transition-all duration-300 
-            border border-gray-100
-          `;
-
-          const content = (
-            <div
-              className={`${cardBaseStyle} ${
-                !isLocked
-                  ? "hover:shadow-2xl hover:-translate-y-3 cursor-pointer shadow-md"
-                  : "opacity-40 cursor-not-allowed"
-              }`}
-            >
-              {/* Container da Imagem ocupando quase tudo */}
-              <div className="relative w-full h-full flex items-center justify-center p-2">
-                <img
-                  src={topico.img}
-                  alt={topico.label}
-                  className="w-full h-full object-contain"
-                />
-
-                {/* Texto sobreposto ou na base com fundo semitransparente se preferir preenchimento total */}
-                <div className="absolute bottom-3 w-full px-2">
-                  <p className="text-center font-black text-gray-800 text-base md:text-xl uppercase tracking-tighter">
-                    {topico.label}
-                  </p>
-                </div>
-              </div>
-            </div>
-          );
-
-          if (isLocked) {
-            return <div key={index}>{content}</div>;
-          }
-
-          return (
-            <Link key={index} to={topico.path} className="no-underline">
-              {content}
-            </Link>
-          );
-        })}
-      </div>
-    </div>
-  );
+const posicoes = new Set(["DD", "DE", "TDE", "TDI", "TEE", "TEI"]);
+const texto = v => String(v ?? "").trim();
+const normalizar = v => texto(v).toUpperCase();
+const formatar = v => Number(v).toLocaleString("pt-BR");
+const emPosicao = p => posicoes.has(normalizar(p.posicao));
+const emEstoque = p => normalizar(p.posicao) === "ESTOQUE";
+function sulcoValido(p) {
+  if (!texto(p.sulco_atual)) return false;
+  const n = Number(p.sulco_atual);
+  return Number.isFinite(n) && n >= 0;
 }
-
-export default TelaInicial;
+function agrupar(lista, obter, numerico = false) {
+  const mapa = new Map();
+  for (const p of lista) {
+    const chave = obter(p);
+    mapa.set(chave, (mapa.get(chave) || 0) + 1);
+  }
+  return [...mapa].map(([nome, quantidade]) => ({ nome, quantidade }))
+    .sort((a,b) => numerico ? Number(a.nome) - Number(b.nome) : b.quantidade - a.quantidade);
+}
+async function buscarPneus() {
+  const dados = [];
+  const limite = 500;
+  let inicio = 0;
+  // Paginação evita o limite padrão de registros do Supabase.
+  while (true) {
+    const { data, error, count } = await supabase.from("pneus").select("uid,marca,vida,medida,sulco_atual,posicao,garagem,status_pneu", { count: "exact" }).order("uid").range(inicio, inicio + limite - 1);
+    if (error) throw error;
+    const lote = data || [];
+    dados.push(...lote);
+    inicio += lote.length;
+    if (count !== null && inicio >= count) break;
+    if (!lote.length) {
+      if (count !== null && inicio < count) throw new Error("Consulta retornou menos registros do que o esperado.");
+      break;
+    }
+    if (count === null && lote.length < limite) break;
+  }
+  return dados;
+}
+function Grafico({ titulo, dados, cor = "#009999" }) {
+  return <section className="fleet-panel">
+    <h2>{titulo}</h2>
+    {dados.length ? <div className="fleet-plot"><ResponsiveContainer width="100%" height="100%">
+      <BarChart data={dados} margin={{top:20,right:10,left:-15,bottom:12}}>
+        <CartesianGrid strokeDasharray="3 3" vertical={false} />
+        <XAxis dataKey="nome" tick={{fontSize:11}} interval={0} />
+        <YAxis allowDecimals={false} tick={{fontSize:11}} />
+        <Tooltip formatter={v => [formatar(v), "Quantidade"]} />
+        <Bar dataKey="quantidade" fill={cor} radius={[4,4,0,0]}><LabelList dataKey="quantidade" position="top" fontSize={11} /></Bar>
+      </BarChart>
+    </ResponsiveContainer></div> : <p className="fleet-muted">Nenhum registro para os filtros selecionados.</p>}
+  </section>;
+}
+export default function TelaInicial({ modo = "dashboard" }) {
+  const [pneus, setPneus] = useState([]);
+  const [carregando, setCarregando] = useState(true);
+  const [erro, setErro] = useState("");
+  const [revisao, setRevisao] = useState(0);
+  const [filtros, setFiltros] = useState({ marca:"", medida:"", vida:"", garagem:"" });
+  useEffect(() => {
+    let ativo = true;
+    buscarPneus().then(dados => { if (ativo) { setPneus(dados); setErro(""); } })
+      .catch(e => { if (ativo) setErro(e.message || "Não foi possível consultar os pneus."); })
+      .finally(() => { if (ativo) setCarregando(false); });
+    return () => { ativo = false; };
+  }, [revisao]);
+  const filtrados = useMemo(() => pneus.filter(p => Object.entries(filtros).every(([campo, valor]) => !valor || texto(p[campo]) === valor)), [pneus, filtros]);
+  const instalados = filtrados.filter(emPosicao);
+  const medidos = instalados.filter(sulcoValido);
+  const estoque = filtrados.filter(emEstoque);
+  const semPosicao = filtrados.length - instalados.length - estoque.length;
+  const sulcos = agrupar(medidos, p => Number(p.sulco_atual), true);
+  const base = modo === "estoque" ? estoque : modo === "sulcos" ? medidos : filtrados;
+  const marcas = agrupar(base, p => texto(p.marca) || "Não informada");
+  const vidas = agrupar(base, p => texto(p.vida) || "Não informada");
+  const titulo = modo === "sulcos" ? "Controle de sulcos" : modo === "estoque" ? "Estoque digital" : "Visão geral da frota";
+  const tabela = modo === "sulcos" ? sulcos : marcas;
+  return <div className="fleet-dashboard">
+    <div className="fleet-toolbar">
+      <div><h1>{titulo}</h1><p>Indicadores dos registros cadastrados no sistema</p></div>
+      <button className="fleet-action" disabled={carregando} onClick={() => { setCarregando(true); setErro(""); setRevisao(v => v + 1); }}><RefreshCw size={16} />{carregando ? "Atualizando..." : "Atualizar"}</button>
+    </div>
+    {erro ? <div role="alert" className="fleet-error">Falha na consulta: {erro}. Verifique a conexão e as permissões do Supabase.</div> :
+    carregando ? <p role="status" className="fleet-panel">Carregando dados do Supabase...</p> : <>
+      <div className="fleet-panel fleet-filters">
+        {Object.entries({marca:"Marca", medida:"Medida", vida:"Vida", garagem:"Garagem"}).map(([campo,label]) => <label key={campo}>{label}
+          <select value={filtros[campo]} onChange={e => setFiltros(v => ({...v,[campo]:e.target.value}))}>
+            <option value="">Todas</option>
+            {[...new Set(pneus.map(p => texto(p[campo])).filter(Boolean))].sort((a,b) => a.localeCompare(b,"pt-BR",{numeric:true})).map(v => <option key={v}>{v}</option>)}
+          </select>
+        </label>)}
+        <button className="fleet-action" onClick={() => setFiltros({marca:"",medida:"",vida:"",garagem:""})}>Limpar filtros</button>
+      </div>
+      <div className="fleet-kpis">
+        {[
+          ["Total de registros",filtrados.length],
+          ["Posições de veículo informadas",instalados.length],
+          ["Posições com sulco",medidos.length],
+          ["Posição ESTOQUE",estoque.length],
+          ["Outras / sem posição",semPosicao]
+        ].map(([label,v]) => <div className="fleet-kpi" key={label}><span>{label}</span><strong>{formatar(v)}</strong></div>)}
+      </div>
+      <p className="fleet-warning">O gráfico de sulcos conta cada registro nas posições DD, DE, TDE, TDI, TEE e TEI com sulco válido. Dois pneus do mesmo carro contam duas vezes. A base ainda não permite confirmar o vínculo de todos os pneus com seus carros; registros sem posição não entram no gráfico. Estoque considera apenas a posição ESTOQUE.</p>
+      {modo !== "estoque" && <Grafico titulo="Quantidade de pneus por sulco nas posições dos veículos" dados={sulcos} />}
+      <div className="fleet-charts"><Grafico titulo="Pneus por marca (10 maiores)" dados={marcas.slice(0,10)} /><Grafico titulo="Pneus por vida" dados={vidas} cor="#2563eb" /></div>
+      <section className="fleet-panel">
+        <h2>{modo === "sulcos" ? "Distribuição detalhada por sulco" : "Distribuição por marca"}</h2>
+        <div className="fleet-scroll"><table className="fleet-table"><thead><tr><th>{modo === "sulcos" ? "Sulco (mm)" : "Marca"}</th><th>Quantidade</th></tr></thead><tbody>{tabela.map(r => <tr key={r.nome}><td>{r.nome}</td><td>{formatar(r.quantidade)}</td></tr>)}{!tabela.length && <tr><td colSpan={2}>Nenhum registro</td></tr>}</tbody></table></div>
+      </section>
+      <div className="fleet-toolbar"><Link className="fleet-action" to="/pneus/busca">Consultar pneus</Link><Link className="fleet-action" to="/reformadora">Acessar recapadora</Link></div>
+    </>}
+  </div>;
+}

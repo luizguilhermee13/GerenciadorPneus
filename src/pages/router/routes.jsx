@@ -1,4 +1,4 @@
-import { Routes, Route, Link, Navigate } from "react-router-dom";
+import { Routes, Route, Link } from "react-router-dom";
 
 // LOGIN - Comentado temporariamente para evitar erro de compilação
 // import Login from "../components/Login";
@@ -78,6 +78,9 @@ export default function AppRoutes() {
           </RotaProtegida>
         }
       />
+
+      <Route path="/sulcos" element={<TelaInicial modo="sulcos" />} />
+      <Route path="/estoque" element={<TelaInicial modo="estoque" />} />
 
       {/* MÓDULO PNEUS */}
       <Route path="/pneus">
