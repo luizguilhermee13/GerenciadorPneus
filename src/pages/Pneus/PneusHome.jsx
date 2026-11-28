@@ -9,6 +9,7 @@ export default function PneusHome() {
     reformadora: 0,
     estoque: 0,
   });
+  const [erroConsulta, setErroConsulta] = useState("");
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -29,6 +30,7 @@ export default function PneusHome() {
         }
       } catch (error) {
         console.error("Erro:", error.message);
+      setErroConsulta("Não foi possível carregar o resumo da frota.");
       } finally {
         setLoading(false);
       }
@@ -97,7 +99,9 @@ export default function PneusHome() {
         <h2 className="text-center font-bold text-gray-500 mb-8 text-xs uppercase tracking-widest">
           Resumo da Frota
         </h2>
-        {loading ? (
+        {erroConsulta ? (
+          <p role="alert" className="fleet-error">{erroConsulta}</p>
+        ) : loading ? (
           <p className="text-center animate-pulse text-gray-400">
             Carregando...
           </p>

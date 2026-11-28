@@ -13,6 +13,7 @@ import {
 
 function ColetasFeitas() {
   const [coletas, setColetas] = useState([]);
+  const [erroConsulta, setErroConsulta] = useState("");
   const [loading, setLoading] = useState(true);
   const [abertas, setAbertas] = useState({});
   const [busca, setBusca] = useState("");
@@ -54,7 +55,7 @@ function ColetasFeitas() {
       setColetas(formatadas);
     } catch (err) {
       console.error("Erro ao buscar coletas:", err);
-      alert("Erro ao carregar dados. Verifique o console.");
+      setErroConsulta("Não foi possível carregar as coletas.");
     } finally {
       setLoading(false);
     }
@@ -145,7 +146,9 @@ function ColetasFeitas() {
         </div>
 
         <div className="space-y-6">
-          {coletasFiltradas.length === 0 ? (
+          {erroConsulta ? (
+          <p role="alert" className="fleet-error">{erroConsulta}</p>
+        ) : coletasFiltradas.length === 0 ? (
             <div className="text-center py-20 bg-white rounded-[2.5rem] border-2 border-dashed border-slate-200">
               <p className="text-slate-400 font-bold">
                 Nenhuma coleta encontrada.
