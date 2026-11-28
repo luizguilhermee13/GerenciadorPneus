@@ -91,11 +91,12 @@ function EnviarColeta() {
         continue;
       }
 
-      const { data: pneuDb } = await supabase
+      const { data: pneuDb, error } = await supabase
         .from("pneus")
         .select("*")
         .eq("numero_fogo", item)
         .maybeSingle();
+      if (error) throw error;
 
       const medida = pneuDb?.medida || "275/80R22.5";
 
@@ -140,7 +141,12 @@ function EnviarColeta() {
       const data = await response.json();
 
       if (data.status === "sucesso") {
-        await processarDadosOCR(data.fogo_list);
+        try {
+          await processarDadosOCR(data.fogo_list);
+        } catch (error) {
+          console.error("Erro ao consultar pneus identificados:", error);
+          alert("Não foi possível consultar os pneus identificados no Supabase.");
+        }
       } else {
         alert("OCR não identificou números de fogo.");
       }

@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect } from "react";
+import React, { useState, useEffect } from "react";
 import { supabase } from "../../services/supabaseClient";
 import {
   Search,
@@ -13,8 +13,8 @@ import {
 
 export default function AuditoriaInventario() {
   const [carros, setCarros] = useState([]);
+  const [errosConsulta, setErrosConsulta] = useState([]);
   const [garagens, setGaragens] = useState([]);
-  const [carrosFiltrados, setCarrosFiltrados] = useState([]);
   const [carroSelecionado, setCarroSelecionado] = useState(null);
 
   const [filtroCarro, setFiltroCarro] = useState("");
@@ -44,41 +44,47 @@ export default function AuditoriaInventario() {
   const posicoes = ["DD", "DE", "TDE", "TDI", "TEE", "TEI"]; // Removido ESTEPE
 
   useEffect(() => {
-    fetchDadosIniciais();
+    let ativo = true;
+
+    async function carregarInventario() {
+      const [consultaCarros, consultaGaragens] = await Promise.allSettled([
+        supabase.from("carros").select("*").eq("status", "ATIVO"),
+        supabase.from("garagens").select("*"),
+      ]);
+      if (!ativo) return;
+
+      const erros = [];
+      const erroCarros = consultaCarros.status === "rejected"
+        ? consultaCarros.reason : consultaCarros.value.error;
+      const erroGaragens = consultaGaragens.status === "rejected"
+        ? consultaGaragens.reason : consultaGaragens.value.error;
+
+      if (erroCarros) {
+        console.error("Erro ao carregar veículos do inventário:", erroCarros);
+        erros.push("Não foi possível carregar os veículos do inventário.");
+      } else {
+        setCarros(consultaCarros.value.data.sort((a, b) =>
+          a.numero_carro.localeCompare(b.numero_carro, undefined, { numeric: true }),
+        ));
+      }
+
+      if (erroGaragens) {
+        console.error("Erro ao carregar garagens:", erroGaragens);
+        erros.push("Não foi possível carregar as garagens.");
+      } else {
+        setGaragens(consultaGaragens.value.data);
+      }
+      setErrosConsulta(erros);
+    }
+
+    carregarInventario();
+    return () => { ativo = false; };
   }, []);
 
-  useEffect(() => {
-    let resultado = carros;
-    if (garagemAtiva !== "TODAS") {
-      resultado = resultado.filter(
-        (c) => String(c.id_garagem) === String(garagemAtiva),
-      );
-    }
-    if (filtroCarro) {
-      resultado = resultado.filter((c) => c.numero_carro.includes(filtroCarro));
-    }
-    setCarrosFiltrados(resultado);
-  }, [filtroCarro, garagemAtiva, carros]);
-
-  const fetchDadosIniciais = async () => {
-    // Busca Carros
-    const { data: dataCarros } = await supabase
-      .from("carros")
-      .select("*")
-      .eq("status", "ATIVO");
-    if (dataCarros)
-      setCarros(
-        dataCarros.sort((a, b) =>
-          a.numero_carro.localeCompare(b.numero_carro, undefined, {
-            numeric: true,
-          }),
-        ),
-      );
-
-    // Busca Garagens para o Filtro
-    const { data: dataGaragens } = await supabase.from("garagens").select("*");
-    if (dataGaragens) setGaragens(dataGaragens);
-  };
+  const carrosFiltrados = carros.filter((carro) =>
+    (garagemAtiva === "TODAS" || String(carro.id_garagem) === String(garagemAtiva)) &&
+    carro.numero_carro.includes(filtroCarro),
+  );
 
   const handlePaste = (e) => {
     const item = e.clipboardData.items[0];
@@ -130,6 +136,10 @@ export default function AuditoriaInventario() {
             <h1 className="text-3xl font-black text-slate-800 uppercase tracking-tight">
               Painel de Auditoria
             </h1>
+
+            {errosConsulta.length > 0 && (
+              <p role="alert" className="fleet-error">{errosConsulta.join(" ")}</p>
+            )}
 
             <div className="flex flex-wrap gap-4">
               <div className="bg-white p-4 rounded-[25px] shadow-sm flex-1 flex gap-4 items-center border border-slate-200 min-w-[300px]">

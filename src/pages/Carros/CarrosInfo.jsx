@@ -12,6 +12,7 @@ import {
 export default function CarrosInfo() {
   const [carros, setCarros] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [erro, setErro] = useState("");
   const [busca, setBusca] = useState("");
 
   useEffect(() => {
@@ -22,9 +23,10 @@ export default function CarrosInfo() {
     try {
       setLoading(true);
       const data = await carroService.getAll();
-      setCarros(data || []);
+      setCarros(data);
     } catch (error) {
       console.error("Erro ao carregar carros:", error);
+      setErro("Não foi possível carregar os veículos.");
     } finally {
       setLoading(false);
     }
@@ -45,9 +47,11 @@ export default function CarrosInfo() {
         <h1 className="text-4xl font-black text-slate-900 tracking-tight">
           FROTA <span className="text-blue-600">ANSAL</span>
         </h1>
-        <p className="text-slate-500 font-medium mt-1">
-          {carrosFiltrados.length} veículos cadastrados no sistema
-        </p>
+        {!loading && !erro && (
+          <p className="text-slate-500 font-medium mt-1">
+            {carrosFiltrados.length} veículos cadastrados no sistema
+          </p>
+        )}
 
         {/* BUSCA */}
         <div className="mt-8 relative">
@@ -65,7 +69,9 @@ export default function CarrosInfo() {
         </div>
       </div>
 
-      {loading ? (
+      {erro ? (
+        <p role="alert" className="fleet-error max-w-7xl mx-auto">{erro}</p>
+      ) : loading ? (
         <div className="flex flex-col justify-center items-center h-64 gap-4">
           <div className="w-10 h-10 border-4 border-blue-600 border-t-transparent rounded-full animate-spin"></div>
           <p className="text-slate-400 text-xs font-bold uppercase tracking-widest">

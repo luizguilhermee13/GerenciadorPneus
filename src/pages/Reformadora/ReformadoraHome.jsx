@@ -15,6 +15,7 @@ import {
 function ReformadoraHome() {
   const navigate = useNavigate();
   const [resumo, setResumo] = useState({ naRef: 0, entregues: 0 });
+  const [erroConsulta, setErroConsulta] = useState("");
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -47,6 +48,7 @@ function ReformadoraHome() {
       });
     } catch (err) {
       console.error("Erro ao carregar resumo home:", err);
+      setErroConsulta("Não foi possível carregar o resumo da reformadora.");
     } finally {
       setLoading(false);
     }
@@ -125,7 +127,7 @@ function ReformadoraHome() {
                   <Loader2 className="animate-spin text-slate-300" size={20} />
                 ) : (
                   <p className="text-3xl font-black text-slate-800">
-                    {resumo.naRef}
+                    {erroConsulta ? "—" : resumo.naRef}
                   </p>
                 )}
               </div>
@@ -143,13 +145,15 @@ function ReformadoraHome() {
                   <Loader2 className="animate-spin text-slate-300" size={20} />
                 ) : (
                   <p className="text-3xl font-black text-slate-800">
-                    {resumo.entregues}
+                    {erroConsulta ? "—" : resumo.entregues}
                   </p>
                 )}
               </div>
             </div>
           </div>
         </div>
+
+        {erroConsulta && <p role="alert" className="fleet-error">{erroConsulta}</p>}
 
         {/* GRID DE CARDS DE MENU */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-10">

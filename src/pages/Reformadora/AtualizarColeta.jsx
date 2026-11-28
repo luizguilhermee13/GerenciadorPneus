@@ -5,7 +5,8 @@ import { Save, Loader2, CheckSquare, Square, Search } from "lucide-react";
 function AtualizarColeta() {
   const [itensPendentes, setItensPendentes] = useState([]);
   const [selecionados, setSelecionados] = useState([]);
-  const [loading, setLoading] = useState(false);
+  const [erroConsulta, setErroConsulta] = useState("");
+  const [loading, setLoading] = useState(true);
   const [busca, setBusca] = useState("");
   const [edicoesItens, setEdicoesItens] = useState({});
   const [entregaInfo, setEntregaInfo] = useState({
@@ -20,6 +21,7 @@ function AtualizarColeta() {
   const buscarPendentes = async () => {
     try {
       setLoading(true);
+    setErroConsulta("");
       const { data, error } = await supabase
         .from("itens_coleta")
         .select(`*, coletas (numero_nota, data_envio)`)
@@ -28,6 +30,7 @@ function AtualizarColeta() {
       setItensPendentes(data || []);
     } catch (err) {
       console.error(err);
+      setErroConsulta("Não foi possível consultar os pneus pendentes.");
     } finally {
       setLoading(false);
     }
@@ -312,7 +315,8 @@ function AtualizarColeta() {
             </tbody>
           </table>
 
-          {itensFiltrados.length === 0 && (
+          {erroConsulta && <p role="alert" className="fleet-error">{erroConsulta}</p>}
+          {!loading && !erroConsulta && itensFiltrados.length === 0 && (
             <div className="p-20 text-center">
               <p className="text-slate-400 font-bold uppercase tracking-widest text-xs">
                 Nenhum pneu pendente encontrado

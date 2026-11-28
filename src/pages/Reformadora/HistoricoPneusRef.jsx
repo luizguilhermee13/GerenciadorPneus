@@ -4,6 +4,7 @@ import { Search, History, Loader2, Gauge } from "lucide-react";
 
 function HistoricoPneusRef() {
   const [historico, setHistorico] = useState([]);
+  const [erroConsulta, setErroConsulta] = useState("");
   const [loading, setLoading] = useState(true);
   const [busca, setBusca] = useState("");
 
@@ -32,9 +33,10 @@ function HistoricoPneusRef() {
       if (error) throw error;
 
       // Buscar nomes das reformadoras para exibir no histórico
-      const { data: refData } = await supabase
+      const { data: refData, error: erroReformadoras } = await supabase
         .from("empresas_reformadoras")
         .select("id, nome");
+      if (erroReformadoras) throw erroReformadoras;
       const mapaRef = {};
       refData?.forEach((r) => (mapaRef[r.id] = r.nome));
 
@@ -46,6 +48,7 @@ function HistoricoPneusRef() {
       setHistorico(formatados);
     } catch (err) {
       console.error("Erro ao carregar histórico:", err);
+      setErroConsulta("Não foi possível carregar o histórico de pneus entregues.");
     } finally {
       setLoading(false);
     }
@@ -63,6 +66,8 @@ function HistoricoPneusRef() {
   const pneusFiltrados = historico.filter((p) =>
     p.numero_fogo?.toLowerCase().includes(busca.toLowerCase()),
   );
+
+  if (erroConsulta) return <p role="alert" className="fleet-error">{erroConsulta}</p>;
 
   if (loading)
     return (

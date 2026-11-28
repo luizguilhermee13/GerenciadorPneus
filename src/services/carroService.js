@@ -1,14 +1,13 @@
-import api from "./api";
+import { supabase } from "./supabaseClient";
 
 export const carroService = {
   async getAll() {
-    try {
-      // Buscamos todos os carros ordenados pelo número
-      const response = await api.get("/carros?select=*&order=numero_carro.asc");
-      return response.data;
-    } catch (error) {
-      console.error("Erro ao buscar carros:", error);
-      throw error;
-    }
+    const { data, error } = await supabase
+      .from("carros")
+      .select("*")
+      .order("numero_carro", { ascending: true });
+
+    if (error) throw error;
+    return data ?? [];
   },
 };

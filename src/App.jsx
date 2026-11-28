@@ -1,5 +1,5 @@
 import { BrowserRouter, NavLink, useLocation } from "react-router-dom";
-import { useState } from "react";
+import { createElement, useState } from "react";
 import { LayoutDashboard, CircleDot, Truck, ArrowLeftRight, Boxes, Wrench, Gauge, Menu, X, Settings, Timer } from "lucide-react";
 import AppRoutes from "./pages/router/routes";
 import "./App.css";
@@ -31,7 +31,7 @@ function Layout() {
         <nav aria-label="Menu principal">
           {menu.map(([url, label, Icon]) => (
             <NavLink key={url} end={url === "/"} to={url} className={({isActive}) => "fleet-nav" + (isActive ? " fleet-nav-active" : "")} onClick={() => setAberto(false)}>
-              <Icon size={20} aria-hidden="true" />{label}
+              {createElement(Icon, { size: 20, "aria-hidden": true })}{label}
             </NavLink>
           ))}
         </nav>
