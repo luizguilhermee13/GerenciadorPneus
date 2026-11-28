@@ -1,0 +1,13 @@
+.operacoes { max-width: 70rem; margin: 2rem auto; padding: 1.5rem; background: white; color: #172a40; text-align: left; border-radius: 1rem; font: 1rem/1.55 system-ui,sans-serif; }
+.operacoes h1 { font-size: 2rem; font-weight: 750; }
+.operacoes h2 { font-size: 1.3rem; font-weight: 700; }
+.operacoes form { display: flex; flex-wrap: wrap; align-items: end; gap: 1rem; margin: 1rem 0; }
+.operacoes label { display: grid; gap: .25rem; font-weight: 600; }
+.operacoes input,.operacoes select { border: 1px solid #8498ab; border-radius: .4rem; padding: .45rem; max-width: 100%; background: white; color: inherit; }
+.operacoes button,.operacoes nav a { display: inline-block; cursor: pointer; background: #214e77; color: white; padding: .5rem .85rem; border: 0; border-radius: .4rem; margin: .25rem; }
+.operacoes button:disabled { opacity: .6; }
+.operacoes section { overflow-x: auto; margin: 1rem 0; }
+.operacoes table { width: 100%; border-collapse: collapse; font-size: .92rem; }
+.operacoes th,.operacoes td { text-align: left; padding: .65rem; border-bottom: 1px solid #d5dee5; }
+.operacoes th { background: #eaf1f6; }
+@media print { .operacoes nav,.operacoes button,.operacoes form,.operacoes [role=status],.sem-impressao { display: none; } .operacoes section { overflow: visible; } }

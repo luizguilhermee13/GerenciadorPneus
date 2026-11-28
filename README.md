@@ -85,3 +85,37 @@ src/pages/
 
 ├── router/
 │ ├── routes.jsx
+
+## Autenticação e homologação
+
+A aplicação usa Supabase Auth com e-mail e senha. No projeto de homologação,
+provisione as contas pelo painel ou pela API administrativa. Configure
+`app_metadata.frota_perfil` como `consulta` ou `operador` no servidor. Uma
+conta sem perfil fica bloqueada até a liberação. O marcador booleano legado
+`app_metadata.frota_operador` continua aceito. Após mudar o perfil, renove a
+sessão para receber o JWT atualizado.
+
+Os dois perfis leem a frota inteira. Esta versão pressupõe um ambiente interno
+com um único escopo de acesso. Para segregar empresas ou garagens, defina os
+vínculos e acrescente políticas por linha antes de liberar essas contas.
+As operações de cadastro, auditoria e recapagem exigem o perfil operador.
+
+Use `VITE_SUPABASE_URL` e `VITE_SUPABASE_ANON_KEY` do projeto de homologação.
+A chave administrativa nunca deve ser colocada em variáveis `VITE_*`.
+Aplique `supabase/migrations/202611280001_acesso_frota.sql` primeiro a uma
+cópia de homologação com as tabelas e a view existentes. A migração pressupõe
+PostgreSQL 15 ou superior e é transacional. Se faltar algum objeto esperado,
+corrija a diferença de schema antes de aplicar a migração.
+
+Antes da publicação, confira permissões, políticas preexistentes, sequências
+ligadas às tabelas, views e funções de API, incluindo o acesso das integrações
+legadas. As políticas novas cobrem os objetos que a aplicação atual consulta.
+Valide com uma conta de cada perfil e confirme a recusa de uma chamada
+anônima, leitura autorizada, cadastro e edição de um pneu de teste e os fluxos
+de inventário e recapagem. Coordene a ativação da migração com a entrega da
+versão autenticada para evitar interrupção do frontend antigo.
+
+O teste SQL usa PostgreSQL descartável, conforme o workflow
+`verificar-frota.yml`. A demonstração no menu usa dados locais no navegador.
+Os históricos operacionais mantêm as consultas atuais. O formulário
+experimental de operações do PR original fica disponível na demonstração.

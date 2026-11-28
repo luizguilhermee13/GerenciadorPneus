@@ -40,7 +40,9 @@ export default function AtualizarCadastro(){
       const q=editando?supabase.from("pneus").update(registro).eq("uid",uid):supabase.from("pneus").insert(registro);
       const {data,error}=await q.select("uid").single();
       if(error||!data)throw error||new Error("Nenhum registro gravado.");
-      navigate("/pneus/busca");
+      navigate("/pneus/busca", { replace: true, state: {
+        mensagem: editando ? "Pneu atualizado com sucesso." : "Pneu cadastrado com sucesso.",
+      } });
     }catch(e){setErro(e.message||"Não foi possível salvar.");}finally{setSalvando(false);}
   }
   return <div className="fleet-dashboard"><div className="fleet-toolbar"><h1>{editando?"Editar pneu":"Cadastrar pneu"}</h1><Link className="fleet-secondary" to="/pneus/busca">Voltar</Link></div>
