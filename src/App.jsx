@@ -1,8 +1,11 @@
 import { BrowserRouter, NavLink, useLocation } from "react-router-dom";
-import { createElement, useState } from "react";
+import { createElement, lazy, Suspense, useEffect, useState } from "react";
 import { LayoutDashboard, CircleDot, Truck, ArrowLeftRight, Boxes, Wrench, Gauge, Menu, X, Settings, Timer } from "lucide-react";
-import AppRoutes from "./pages/router/routes";
+import Login from "./pages/Auth/Login";
+import { supabase } from "./services/supabaseClient";
 import "./App.css";
+
+const AppRoutes = lazy(() => import("./pages/router/routes"));
 
 const menu = [
   ["/", "Dashboard", LayoutDashboard],
@@ -15,9 +18,10 @@ const menu = [
   ["/calibragem", "Calibragem", Gauge],
   ["/controle-km", "Controle KM", Timer],
   ["/equipamentos", "Equipamentos", Settings],
+  ["/demo", "Demonstração", LayoutDashboard],
 ];
 
-function Layout() {
+function Layout({ operador, sair, saindo, erro }) {
   const { pathname } = useLocation();
   const [aberto, setAberto] = useState(false);
   const atual = menu.find(([url]) => url === "/" ? pathname === "/" : pathname === url || pathname.startsWith(url + "/"));
@@ -41,12 +45,60 @@ function Layout() {
         <header className="fleet-header">
           <button type="button" className="fleet-toggle" aria-label={aberto ? "Fechar menu" : "Abrir menu"} aria-expanded={aberto} aria-controls="fleet-menu" onClick={() => setAberto(v => !v)}>{aberto ? <X /> : <Menu />}</button>
           <div><strong>{atual?.[1] || "Gerenciador de Pneus"}</strong><small>{pathname === "/" ? "Visão geral da frota" : "Gestão operacional"}</small></div>
+          <button className="fleet-secondary fleet-signout" disabled={saindo} onClick={sair}>Sair</button>
         </header>
-        <main className="fleet-main"><AppRoutes /></main>
+        <main id="conteudo" className="fleet-main">
+          {erro && <p role="alert" className="fleet-error">{erro}</p>}
+          <Suspense fallback={<p role="status">Carregando módulos…</p>}>
+            <AppRoutes operador={operador} />
+          </Suspense>
+        </main>
       </div>
     </div>
   );
 }
 export default function App() {
-  return <BrowserRouter><Layout /></BrowserRouter>;
+  const [sessao, setSessao] = useState(undefined);
+  const [saindo, setSaindo] = useState(false);
+  const [erro, setErro] = useState("");
+
+  useEffect(() => {
+    const { data: { subscription } } = supabase.auth.onAuthStateChange(
+      (_evento, session) => setSessao(session),
+    );
+    return () => subscription.unsubscribe();
+  }, []);
+
+  async function sair() {
+    setErro("");
+    setSaindo(true);
+    try {
+      const { error } = await supabase.auth.signOut({ scope: "local" });
+      if (error) throw error;
+    } catch {
+      setErro("Não foi possível encerrar a sessão. Tente novamente.");
+    } finally {
+      setSaindo(false);
+    }
+  }
+
+  if (sessao === undefined) return <p className="fleet-signin" role="status">Verificando sessão…</p>;
+  if (!sessao) return <Login />;
+
+  const perfil = sessao.user.app_metadata ?? {};
+  const operador = perfil.frota_perfil === "operador" || perfil.frota_operador === true;
+  if (!operador && perfil.frota_perfil !== "consulta") {
+    return (
+      <main className="fleet-signin">
+        <div className="fleet-panel fleet-signin-form">
+          <h1>Acesso à frota pendente</h1>
+          <p>Solicite a liberação do seu perfil ao administrador.</p>
+          {erro && <p role="alert" className="fleet-error">{erro}</p>}
+          <button className="fleet-secondary" disabled={saindo} onClick={sair}>Sair</button>
+        </div>
+      </main>
+    );
+  }
+
+  return <BrowserRouter><Layout operador={operador} sair={sair} saindo={saindo} erro={erro} /></BrowserRouter>;
 }

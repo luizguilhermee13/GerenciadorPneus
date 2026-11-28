@@ -1,7 +1,5 @@
+import { lazy, Suspense } from "react";
 import { Routes, Route, Link, Navigate } from "react-router-dom";
-
-// LOGIN - Comentado temporariamente para evitar erro de compilação
-// import Login from "../components/Login";
 
 // Home
 import TelaInicial from "../Home/Home";
@@ -26,23 +24,16 @@ import GraficoMovimentacoes from "../Movimentacoes/Grafico";
 
 // REFORMADORA
 import ReformadoraHome from "../Reformadora/ReformadoraHome";
-import EnviarColeta from "../Reformadora/EnviarColeta";
+const EnviarColeta = lazy(() => import("../Reformadora/EnviarColeta"));
 import AtualizarColeta from "../Reformadora/AtualizarColeta";
 import ColetasFeitas from "../Reformadora/ColetasFeitas";
 import DadosImportantes from "../Reformadora/DadosImportantes";
 import HistoricoPneusRef from "../Reformadora/HistoricoPneusRef";
-import IndicadoresRecapagem from "../Reformadora/IndicadoresRecapagem";
+const IndicadoresRecapagem = lazy(() => import("../Reformadora/IndicadoresRecapagem"));
 
-// --- COMPONENTE DE PROTEÇÃO (AJUSTADO) ---
-const RotaProtegida = ({ children }) => {
-  // Desativamos a verificação temporariamente para você conseguir acessar as páginas
-  // const estaAutenticado = localStorage.getItem("autenticado") === "true";
-  // if (!estaAutenticado) {
-  //   return <Navigate to="/login" replace />;
-  // }
-  return children;
-};
+import { modulos } from "../Operacoes/painel";
 
+const Operacoes = lazy(() => import("../Operacoes/Operacoes"));
 const Pagina404 = () => (
   <div className="min-h-screen flex flex-col items-center justify-center bg-gray-50 p-8 text-center">
     <h1 className="text-4xl font-bold text-red-600 mb-4">404</h1>
@@ -58,242 +49,146 @@ const Pagina404 = () => (
   </div>
 );
 
-export default function AppRoutes() {
+export default function AppRoutes({ operador }) {
   return (
-    <Routes>
-      {/* ROTA DE LOGIN - Comentada para não dar erro de 'Login is not defined' */}
-      {/* <Route path="/login" element={<Login />} /> */}
+    <Suspense fallback={<p role="status">Carregando módulo…</p>}>
+      <Routes>
 
-      {/* ROTA RAIZ */}
-      <Route
-        path="/"
-        element={
-          <RotaProtegida>
-            <TelaInicial />
-          </RotaProtegida>
-        }
-      />
+        {/* ROTA RAIZ */}
+        <Route
+          path="/"
+          element={<TelaInicial />}
+        />
 
-      <Route path="/sulcos" element={<TelaInicial modo="sulcos" />} />
-      <Route path="/estoque" element={<TelaInicial modo="estoque" />} />
-      <Route path="/estoque/registros" element={<PesquisaPneus modo="estoque" />} />
+        <Route path="/sulcos" element={<TelaInicial modo="sulcos" />} />
+        <Route path="/estoque" element={<TelaInicial modo="estoque" />} />
+        <Route path="/estoque/registros" element={<PesquisaPneus modo="estoque" operador={operador} />} />
 
-      {/* MÓDULO PNEUS */}
-      <Route path="/pneus">
-        <Route path="cadastro" element={<AtualizarCadastro />} />
-        <Route path="na-reforma" element={<Navigate to="/reformadora/atualizar" replace />} />
-        <Route
-          index
-          element={
-            <RotaProtegida>
-              <PneusHome />
-            </RotaProtegida>
-          }
-        />
-        <Route
-          path="busca"
-          element={
-            <RotaProtegida>
-              <PesquisaPneus />
-            </RotaProtegida>
-          }
-        />
-        <Route
-          path="inventario"
-          element={
-            <RotaProtegida>
-              <InventarioPneus />
-            </RotaProtegida>
-          }
-        />
-        <Route
-          path="remover"
-          element={
-            <RotaProtegida>
-              <PneusARemover />
-            </RotaProtegida>
-          }
-        />
-        <Route
-          path="editar/:empresa/:fogo"
-          element={
-            <RotaProtegida>
-              <AtualizarCadastro />
-            </RotaProtegida>
-          }
-        />
-      </Route>
+        {/* MÓDULO PNEUS */}
+        <Route path="/pneus">
+          <Route path="cadastro" element={operador ? <AtualizarCadastro /> : <Navigate to="/pneus/busca" replace />} />
+          <Route path="na-reforma" element={<Navigate to="/reformadora/atualizar" replace />} />
+          <Route
+            index
+            element={<PneusHome />}
+          />
+          <Route
+            path="busca"
+            element={<PesquisaPneus operador={operador} />}
+          />
+          <Route
+            path="inventario"
+            element={<InventarioPneus />}
+          />
+          <Route
+            path="remover"
+            element={<PneusARemover />}
+          />
+          <Route
+            path="editar/:empresa/:fogo"
+            element={operador ? <AtualizarCadastro /> : <Navigate to="/pneus/busca" replace />}
+          />
+        </Route>
 
-      {/* MÓDULO REFORMADORA */}
-      <Route path="/reformadora">
-        <Route
-          index
-          element={
-            <RotaProtegida>
-              <ReformadoraHome />
-            </RotaProtegida>
-          }
-        />
-        <Route
-          path="enviar"
-          element={
-            <RotaProtegida>
-              <EnviarColeta />
-            </RotaProtegida>
-          }
-        />
-        <Route
-          path="atualizar"
-          element={
-            <RotaProtegida>
-              <AtualizarColeta />
-            </RotaProtegida>
-          }
-        />
-        <Route
-          path="consultar"
-          element={
-            <RotaProtegida>
-              <ColetasFeitas />
-            </RotaProtegida>
-          }
-        />
-        <Route
-          path="dados-importantes"
-          element={
-            <RotaProtegida>
-              <DadosImportantes />
-            </RotaProtegida>
-          }
-        />
-        <Route
-          path="historico"
-          element={
-            <RotaProtegida>
-              <HistoricoPneusRef />
-            </RotaProtegida>
-          }
-        />
-        <Route
-          path="indicadores"
-          element={
-            <RotaProtegida>
-              <IndicadoresRecapagem />
-            </RotaProtegida>
-          }
-        />
-      </Route>
+        {/* MÓDULO REFORMADORA */}
+        <Route path="/reformadora">
+          <Route
+            index
+            element={<ReformadoraHome />}
+          />
+          <Route
+            path="enviar"
+            element={operador ? <EnviarColeta /> : <Navigate to="/reformadora/consultar" replace />}
+          />
+          <Route
+            path="atualizar"
+            element={<AtualizarColeta />}
+          />
+          <Route
+            path="consultar"
+            element={<ColetasFeitas />}
+          />
+          <Route
+            path="dados-importantes"
+            element={<DadosImportantes />}
+          />
+          <Route
+            path="historico"
+            element={<HistoricoPneusRef />}
+          />
+          <Route
+            path="indicadores"
+            element={<IndicadoresRecapagem />}
+          />
+        </Route>
 
-      {/* MÓDULO CARROS E OUTROS */}
-      <Route
-        path="/carros"
-        element={
-          <RotaProtegida>
-            <CarrosInfo />
-          </RotaProtegida>
-        }
-      />
-      <Route
-        path="/controle-km"
-        element={
-          <RotaProtegida>
-            <HistoricoOperacional key="km" modulo="km" />
-          </RotaProtegida>
-        }
-      />
+        {/* MÓDULO CARROS E OUTROS */}
+        <Route
+          path="/carros"
+          element={<CarrosInfo />}
+        />
+        <Route
+          path="/controle-km"
+          element={<HistoricoOperacional key="km" modulo="km" />}
+        />
 
-      {/* MÓDULO CALIBRAGEM */}
-      <Route path="/calibragem">
-        <Route
-          index
-          element={
-            <RotaProtegida>
-              <HistoricoOperacional key="calibragem" modulo="calibragem" />
-            </RotaProtegida>
-          }
-        />
-        <Route
-          path="atualizar"
-          element={
-            <RotaProtegida>
-              <AtualizarCalibragem />
-            </RotaProtegida>
-          }
-        />
-        <Route
-          path="grafico"
-          element={
-            <RotaProtegida>
-              <GraficoCalibragem />
-            </RotaProtegida>
-          }
-        />
-        <Route
-          path="historico"
-          element={
-            <RotaProtegida>
-              <HistoricoOperacional key="calibragem" modulo="calibragem" />
-            </RotaProtegida>
-          }
-        />
-        <Route
-          path="imprimir"
-          element={
-            <RotaProtegida>
-              <ImprimirCalibragem />
-            </RotaProtegida>
-          }
-        />
-      </Route>
+        {/* MÓDULO CALIBRAGEM */}
+        <Route path="/calibragem">
+          <Route
+            index
+            element={<HistoricoOperacional key="calibragem" modulo="calibragem" />}
+          />
+          <Route
+            path="atualizar"
+            element={<AtualizarCalibragem />}
+          />
+          <Route
+            path="grafico"
+            element={<GraficoCalibragem />}
+          />
+          <Route
+            path="historico"
+            element={<HistoricoOperacional key="calibragem" modulo="calibragem" />}
+          />
+          <Route
+            path="imprimir"
+            element={<ImprimirCalibragem />}
+          />
+        </Route>
 
-      {/* MÓDULO MOVIMENTAÇÕES */}
-      <Route path="/movimentacoes">
-        <Route
-          index
-          element={
-            <RotaProtegida>
-              <HistoricoOperacional key="movimentacoes" modulo="movimentacoes" />
-            </RotaProtegida>
-          }
-        />
-        <Route
-          path="atualizar"
-          element={
-            <RotaProtegida>
-              <AtualizarMovimentacoes />
-            </RotaProtegida>
-          }
-        />
-        <Route
-          path="grafico"
-          element={
-            <RotaProtegida>
-              <GraficoMovimentacoes />
-            </RotaProtegida>
-          }
-        />
-        <Route
-          path="historico"
-          element={
-            <RotaProtegida>
-              <HistoricoOperacional key="movimentacoes" modulo="movimentacoes" />
-            </RotaProtegida>
-          }
-        />
-      </Route>
+        {/* MÓDULO MOVIMENTAÇÕES */}
+        <Route path="/movimentacoes">
+          <Route
+            index
+            element={<HistoricoOperacional key="movimentacoes" modulo="movimentacoes" />}
+          />
+          <Route
+            path="atualizar"
+            element={<AtualizarMovimentacoes />}
+          />
+          <Route
+            path="grafico"
+            element={<GraficoMovimentacoes />}
+          />
+          <Route
+            path="historico"
+            element={<HistoricoOperacional key="movimentacoes" modulo="movimentacoes" />}
+          />
+        </Route>
 
-      {/* MÓDULO EQUIPAMENTOS */}
-      <Route
-        path="/equipamentos"
-        element={
-          <RotaProtegida>
-            <HistoricoOperacional key="equipamentos" modulo="equipamentos" />
-          </RotaProtegida>
-        }
-      />
+        {/* MÓDULO EQUIPAMENTOS */}
+        <Route
+          path="/equipamentos"
+          element={<HistoricoOperacional key="equipamentos" modulo="equipamentos" />}
+        />
 
-      {/* 404 */}
-      <Route path="*" element={<Pagina404 />} />
-    </Routes>
+        {Object.keys(modulos).map(tipo => (
+          <Route key={tipo} path={"/demo/" + tipo} element={<Operacoes tipo={tipo} />} />
+        ))}
+        <Route path="/demo" element={<Navigate to="/demo/movimentacoes" replace />} />
+        {/* 404 */}
+        <Route path="*" element={<Pagina404 />} />
+      </Routes>
+    </Suspense>
   );
 }

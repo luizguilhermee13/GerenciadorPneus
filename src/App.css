@@ -48,3 +48,9 @@
 .fleet-secondary:disabled {opacity:.5;cursor:not-allowed;}
 .fleet-text-link {color:#007f80;font-weight:600;text-decoration:underline;}
 .fleet-form input[readonly] {background:#e5e7eb;}
+
+.fleet-signin { min-height:100dvh; display:grid; place-items:center; padding:24px; background:#f1f5f9; }
+.fleet-signin-form { width:min(100%, 420px); }
+.fleet-signin-form h1 { font-size:1.4rem; font-weight:800; }
+.fleet-signout { margin-left:auto; }
+.fleet-signin :focus-visible, .fleet-signout:focus-visible { outline:2px solid #2563eb; outline-offset:3px; }

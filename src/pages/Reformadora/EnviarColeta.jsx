@@ -35,7 +35,7 @@ const MEDIDAS_LISTA = [
   "235/75R17.5",
 ];
 
-const EMPRESAS_LISTA = ["027", "028", "077"];
+const EMPRESAS_LISTA = ["27", "28", "77", "027"];
 
 const GARAGENS = [
   { id: 1, nome: "SÃO FRANCISCO" },
@@ -46,6 +46,7 @@ const GARAGENS = [
 function EnviarColeta() {
   const navigate = useNavigate();
   const fileInputRef = useRef(null);
+  const envioRef = useRef(null);
   const [pneus, setPneus] = useState([]);
   const [loading, setLoading] = useState(false);
   const [ocrLoading, setOcrLoading] = useState(false);
@@ -69,7 +70,7 @@ function EnviarColeta() {
       ...pneus,
       {
         posicao: pneus.length + 1,
-        empresa: "027",
+        empresa: "",
         medida: medidaPadrao,
         marca: "GOODYEAR",
         desenho: "KMAX EXTREME",
@@ -91,18 +92,22 @@ function EnviarColeta() {
         continue;
       }
 
-      const { data: pneuDb, error } = await supabase
+      const { data: encontrados, error } = await supabase
         .from("pneus")
-        .select("*")
-        .eq("numero_fogo", item)
-        .maybeSingle();
+        .select('"Emp",medida,marca,desenho,dot,vida')
+        .eq("Nr Pneu", item)
+        .limit(2);
       if (error) throw error;
 
+      if (encontrados.length > 1) {
+        throw new Error("O número de fogo aparece em mais de uma empresa. Inclua o pneu manualmente.");
+      }
+      const [pneuDb] = encontrados;
       const medida = pneuDb?.medida || "275/80R22.5";
 
       novosPneus.push({
         posicao: pneus.length + novosPneus.length + 1,
-        empresa: pneuDb?.empresa || "027",
+        empresa: pneuDb?.["Emp"] || "",
         medida: medida,
         marca: pneuDb?.marca || "GOODYEAR",
         desenho: pneuDb?.desenho || "KMAX EXTREME",
@@ -145,7 +150,7 @@ function EnviarColeta() {
           await processarDadosOCR(data.fogo_list);
         } catch (error) {
           console.error("Erro ao consultar pneus identificados:", error);
-          alert("Não foi possível consultar os pneus identificados no Supabase.");
+          alert(error instanceof Error ? error.message : "Não foi possível consultar os pneus identificados no Supabase.");
         }
       } else {
         alert("OCR não identificou números de fogo.");
@@ -178,61 +183,30 @@ function EnviarColeta() {
     if (!cabecalho.numeroNota || pneus.length === 0)
       return alert("Verifique a nota e os pneus.");
 
+    if (pneus.some(({ empresa, fogo }) => !empresa.trim() || !fogo.trim()))
+      return alert("Informe empresa e número de fogo em todos os pneus.");
+
     setLoading(true);
     try {
-      // 1. Cria a Coleta Principal
-      const { data: coleta, error: errC } = await supabase
-        .from("coletas")
-        .insert([
-          {
-            numero_nota: cabecalho.numeroNota,
-            data_envio: cabecalho.dataColeta,
-            id_garagem: parseInt(cabecalho.id_garagem),
-            id_reformadora: parseInt(cabecalho.id_reformadora),
-            status: "ABERTA",
-          },
-        ])
-        .select()
-        .single();
-
-      if (errC) throw errC;
-
-      // 2. Prepara os itens para inserção em lote
-      const itensParaInserir = pneus.map((p) => ({
-        id_coleta: coleta.id, // Chave estrangeira ligando à coleta recém-criada
-        numero_fogo: p.fogo,
-        medida: p.medida,
-        marca: p.marca,
-        modelo: p.desenho,
-        desenho: p.desenho,
-        dot: p.dot,
-        vida: String(p.vida),
-        valor_reforma: p.preco,
-        motivo_saida: p.motivo,
-        status_item: "NA REFORMADORA",
-      }));
-
-      const { error: errItens } = await supabase
-        .from("itens_coleta")
-        .insert(itensParaInserir);
-
-      if (errItens) throw errItens;
-
-      // 3. Atualiza a tabela mestre de pneus (Upsert)
-      for (const p of pneus) {
-        await supabase.from("pneus").upsert(
-          {
-            empresa: p.empresa,
-            numero_fogo: p.fogo,
-            medida: p.medida,
-            marca: p.marca,
-            dot: p.dot,
-            vida: String(p.vida),
-            desenho: p.desenho,
-          },
-          { onConflict: "empresa, numero_fogo" },
-        );
+      const coleta = {
+        nota: cabecalho.numeroNota,
+        envio: cabecalho.dataColeta,
+        garagem: Number(cabecalho.id_garagem),
+        reformadora: Number(cabecalho.id_reformadora),
+        linhas: pneus.map(({ empresa, fogo, medida, marca, desenho, dot, vida, preco, motivo }) =>
+          ({ empresa, fogo, medida, marca, desenho, dot, vida: String(vida), preco, motivo }),
+        ),
+      };
+      const assinatura = JSON.stringify(coleta);
+      if (envioRef.current?.assinatura !== assinatura) {
+        envioRef.current = { assinatura, pedido: crypto.randomUUID() };
       }
+      const { error } = await supabase.rpc("registrar_coleta_frota_v2", {
+        pedido: envioRef.current.pedido,
+        ...coleta,
+      });
+      if (error) throw error;
+      envioRef.current = null;
 
       alert("Coleta salva com sucesso!");
       navigate("/reformadora");
@@ -369,6 +343,10 @@ function EnviarColeta() {
                       }
                       className="p-1 border rounded w-20 outline-none"
                     >
+                      <option value="">Selecione</option>
+                      {p.empresa && !EMPRESAS_LISTA.includes(p.empresa) && (
+                        <option value={p.empresa}>{p.empresa}</option>
+                      )}
                       {EMPRESAS_LISTA.map((e) => (
                         <option key={e} value={e}>
                           {e}
