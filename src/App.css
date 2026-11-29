@@ -54,3 +54,16 @@
 .fleet-signin-form h1 { font-size:1.4rem; font-weight:800; }
 .fleet-signout { margin-left:auto; }
 .fleet-signin :focus-visible, .fleet-signout:focus-visible { outline:2px solid #2563eb; outline-offset:3px; }
+
+.stock-actions { display:flex; gap:10px; flex-wrap:wrap; }
+.stock-offset { margin-top:14px; }
+.stock-rules { margin:10px 0 16px; display:grid; gap:6px; font-size:14px; }
+.fleet-form select, .stock-offset input { border:1px solid var(--fleet-border); border-radius:6px; background:#f8fafc; padding:8px; max-width:100%; }
+.stock-offset input[type=number] { width:110px; }
+.fleet-distribution { display:grid; gap:10px; }
+.fleet-distribution li div { display:flex; justify-content:space-between; gap:8px; font-size:14px; }
+.fleet-distribution meter { width:100%; height:10px; accent-color:var(--fleet-primary); }
+.fleet-operational-total { color:#006666; font-size:2rem; display:block; }
+.fleet-nav-section { display:grid; gap:3px; }
+.fleet-nav-section + .fleet-nav-section { border-top:1px solid var(--fleet-border); margin-top:6px; padding-top:8px; }
+.fleet-nav-section > p { padding:3px 12px; color:#4b5563; font-size:12px; font-weight:650; }

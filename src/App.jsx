@@ -7,19 +7,25 @@ import "./App.css";
 
 const AppRoutes = lazy(() => import("./pages/router/routes"));
 
-const menu = [
-  ["/", "Dashboard", LayoutDashboard],
-  ["/pneus", "Pneus", CircleDot],
-  ["/carros", "Veículos", Truck],
-  ["/movimentacoes", "Movimentações", ArrowLeftRight],
-  ["/estoque", "Estoque", Boxes],
-  ["/reformadora", "Recapadora", Wrench],
-  ["/sulcos", "Sulcos", Gauge],
-  ["/calibragem", "Calibragem", Gauge],
-  ["/controle-km", "Controle KM", Timer],
-  ["/equipamentos", "Equipamentos", Settings],
-  ["/demo", "Demonstração", LayoutDashboard],
+const secoes = [
+  ["Gestão", [
+    ["/", "Visão geral", LayoutDashboard],
+    ["/pneus", "Pneus", CircleDot],
+    ["/carros", "Frota", Truck],
+    ["/estoque", "Estoque e inventário", Boxes],
+  ]],
+  ["Operação", [
+    ["/sulcos", "Controle de sulcos", Gauge],
+    ["/calibragem", "Calibragem", Gauge],
+    ["/movimentacoes", "Movimentações", ArrowLeftRight],
+    ["/reformadora", "Reformadora", Wrench],
+    ["/controle-km", "Controle KM", Timer],
+    ["/equipamentos", "Equipamentos", Settings],
+  ]],
+  ["Ambiente de teste", [["/demo", "Demonstração", LayoutDashboard]]],
 ];
+
+const menu = secoes.flatMap(([, itens]) => itens);
 
 function Layout({ operador, sair, saindo, erro }) {
   const { pathname } = useLocation();
@@ -33,11 +39,14 @@ function Layout({ operador, sair, saindo, erro }) {
           <span>Departamento de Pneus<small>Gestão e Qualidade</small></span>
         </NavLink>
         <nav aria-label="Menu principal">
-          {menu.map(([url, label, Icon]) => (
+          {secoes.map(([nome, itens]) => <div className="fleet-nav-section" key={nome}>
+            <p>{nome}</p>
+            {itens.map(([url, label, Icon]) => (
             <NavLink key={url} end={url === "/"} to={url} className={({isActive}) => "fleet-nav" + (isActive ? " fleet-nav-active" : "")} onClick={() => setAberto(false)}>
               {createElement(Icon, { size: 20, "aria-hidden": true })}{label}
             </NavLink>
-          ))}
+            ))}
+          </div>)}
         </nav>
       </aside>
       {aberto && <button type="button" className="fleet-backdrop" aria-label="Fechar menu" onClick={() => setAberto(false)} />}

@@ -33,6 +33,7 @@ const IndicadoresRecapagem = lazy(() => import("../Reformadora/IndicadoresRecapa
 
 import { modulos } from "../Operacoes/painel";
 
+const Conferencias = lazy(() => import("../Estoque/Conferencias"));
 const Operacoes = lazy(() => import("../Operacoes/Operacoes"));
 const Pagina404 = () => (
   <div className="min-h-screen flex flex-col items-center justify-center bg-gray-50 p-8 text-center">
@@ -61,7 +62,9 @@ export default function AppRoutes({ operador }) {
         />
 
         <Route path="/sulcos" element={<TelaInicial modo="sulcos" />} />
-        <Route path="/estoque" element={<TelaInicial modo="estoque" />} />
+        <Route path="/estoque" element={<Conferencias operador={operador} />} />
+        <Route path="/estoque/resumo" element={<TelaInicial modo="estoque" />} />
+        <Route path="/estoque/localizacoes" element={<PesquisaPneus modo="localizacao" operador={operador} />} />
         <Route path="/estoque/registros" element={<PesquisaPneus modo="estoque" operador={operador} />} />
 
         {/* MÓDULO PNEUS */}

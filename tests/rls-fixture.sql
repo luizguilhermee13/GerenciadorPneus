@@ -11,6 +11,7 @@ grant usage on schema auth to authenticated;
 create table public.pneus (
   uid text primary key, "Emp" text not null, "Nr Pneu" text not null,
   dot text not null, marca text, medida text, vida text, desenho text,
+  posicao text, localizacao text, garagem text, status_pneu text,
   unique ("Emp", "Nr Pneu")
 );
 insert into public.pneus (uid,"Emp","Nr Pneu",dot,marca) values ('27-001', '27', '001', '0000', 'Exemplo');
