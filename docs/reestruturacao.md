@@ -63,3 +63,52 @@ Recarregar a página descarta toda a sessão e as mudanças do preview.
 
 O preview serve à revisão visual e funcional. As políticas e as transações
 SQL devem ser verificadas em PostgreSQL/Supabase de homologação.
+
+## Ajustes da Etapa 1 e Etapa 2
+
+- A conferência seleciona uma localização cadastrada, uma garagem e uma medida.
+  Situação tem precedência sobre vida, posição e localização sem sobrescrever
+  esses campos. O token de configuração `@REFORMA` na regra de vida reconhece
+  `R1`, `R2`, `7REF` e demais números positivos. Regras personalizadas
+  permanecem intactas. A justificativa por divergência é opcional, aparece no
+  histórico/CSV e não produz ajuste no cadastro.
+- A Etapa 2 registra montagens confirmadas por UID, com uma posição por pneu e
+  sem compartilhamento de posição pelo mesmo veículo. As posições iniciais
+  (DD, DE, TDE, TDI, TEE e TEI) vêm da planilha e devem ser revisadas para
+  veículos com outros arranjos. A identificação para gravar usa empresa e
+  número de fogo como texto e preserva zeros. Instalação, retirada, atualização
+  do cadastro e evento de rastreio usam uma transação.
+- Sulco e calibragem usam a posição montada, registram data e responsável e
+  preservam histórico. Sulco conta cada montagem, mesmo com medidas iguais.
+  A retirada escreve o destino e a garagem escolhidos no cadastro, sem
+  inferir situação ou vida. O cadastro antigo não pode sobrescrever a posição
+  ou localização de uma montagem confirmada.
+- CORE tem confirmação explícita por pneu e admite ausência de classificação.
+  O indicador só conta CORE confirmado em posições confirmadas. O snapshot
+  auditado não tem um campo confiável para CORE. A planilha contém “Pneu
+  Correção”, mas seus dados não foram importados.
+- O snapshot auditado da frota tem `carros.status` e `carros.uso`, sem campo
+  comprovado equivalente à coluna **Operante** da planilha. As faixas 0–15,
+  16–30 e acima de 30 dias usam os carros com status cadastral ATIVO e não
+  são apresentadas como porcentagem de frota operante. Falta confirmar
+  também presença física na garagem, que é diferente da garagem cadastrada.
+- Montagens e eventos anteriores não são reconstruídos: `pneus.posicao`
+  não contém o veículo; `movimentacoes` não identifica a empresa em seus
+  registros. Valide o primeiro vínculo com a equipe. As consultas legadas
+  permanecem acessíveis pelos links de histórico anterior. Revise integrações
+  legadas que alteram a posição e mantenha a escrita de montagens no novo módulo.
+- Aplique em homologação, na ordem, a migração de acesso, de conferência,
+  `202611290002_regras_conferencia.sql` e `202611290003_operacao_pneus.sql`.
+  Nenhuma introduz registros históricos da planilha. Use uma cópia do esquema
+  real para confirmar gatilhos legados e permissões de cada integração.
+
+### Teste no preview fictício
+
+Entre como operador e abra **Frota → DEMO-1001**. Instale o pneu
+`DEMO / 00001` em **TDE**. Registre sulco (por exemplo, 6,5 mm) e
+calibragem (95 → 110 PSI). Clique no pneu para abrir o rastreio e descrevê-lo
+como CORE. Volte ao veículo e retire o pneu para **Estoque**, **Garagem Demo**.
+Confira o histórico e os resumos de sulco, calibragem, movimentações e CORE.
+No estoque, informe uma contagem diferente e preencha a justificativa,
+grave e confira o histórico ou CSV. O perfil de consulta visualiza resultados
+sem registrar operações. Recarregar a página restaura a demonstração.

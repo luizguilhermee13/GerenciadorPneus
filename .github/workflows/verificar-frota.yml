@@ -31,4 +31,7 @@ jobs:
             -f supabase/migrations/202611280001_acesso_frota.sql \
             -f tests/rls-acesso.sql \
             -f supabase/migrations/202611290001_conferencia_estoque.sql \
-            -f tests/estoque.sql
+            -f supabase/migrations/202611290002_regras_conferencia.sql \
+            -f tests/estoque.sql \
+            -f supabase/migrations/202611290003_operacao_pneus.sql \
+            -f tests/operacao-pneus.sql

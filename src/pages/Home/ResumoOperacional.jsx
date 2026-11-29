@@ -20,13 +20,18 @@ async function listar(tabela, colunas, signal, filtro = q => q) {
 }
 
 async function calibragem(signal) {
-  const [carros, registros] = await Promise.all([
+  const [carros, registros, eventos] = await Promise.all([
     listar("carros", "id", signal, q => q.eq("status", "ATIVO")),
     listar("calibragem", "id,id_carro,data_calibragem", signal),
+    listar("pneu_eventos", "id,carro_id,ocorrido_em", signal, q => q.eq("tipo", "calibragem"))
+      .catch(error => {
+        if (["42P01", "PGRST205"].includes(error.code)) return [];
+        throw error;
+      }),
   ]);
   const hoje = Date.parse(dataBrasilia.format(new Date()));
   const ultima = new Map();
-  for (const { id_carro, data_calibragem } of registros) {
+  for (const { id_carro, data_calibragem } of [...registros, ...eventos.map(e => ({ id_carro: e.carro_id, data_calibragem: dataBrasilia.format(new Date(e.ocorrido_em)) }))]) {
     const data = Date.parse(data_calibragem ?? "");
     if (Number.isFinite(data) && data <= hoje && data > (ultima.get(id_carro) ?? -Infinity))
       ultima.set(id_carro, data);
@@ -47,13 +52,14 @@ async function calibragem(signal) {
 }
 
 async function leituras(signal) {
-  const [coletas, conferencias] = await Promise.all([
+  const [coletas, conferencias, montagens] = await Promise.all([
     supabase.from("itens_coleta").select("id", { count: "exact", head: true })
       .eq("status_item", "NA REFORMADORA").abortSignal(signal),
     supabase.from("estoque_conferencias").select("id,criado_em,garagem,localizacao,medida,linhas,observacao")
       .order("criado_em", { ascending: false }).order("id").limit(5).abortSignal(signal),
+    supabase.rpc("resumo_pneus_montados"),
   ]);
-  return { coletas, conferencias };
+  return { coletas, conferencias, montagens };
 }
 
 function falha(error) {
@@ -75,11 +81,11 @@ export default function ResumoOperacional({ revisao }) {
 
   if (!dados) return <p role="status" className="fleet-panel">Carregando calibragem, coletas e conferências…</p>;
   const { cal, leit } = dados;
-  const { coletas, conferencias } = leit.value ?? { coletas: { error: leit.reason }, conferencias: { error: leit.reason } };
+  const { coletas, conferencias, montagens } = leit.value ?? { coletas: { error: leit.reason }, conferencias: { error: leit.reason }, montagens: { error: leit.reason } };
   return <>
     <div className="fleet-charts">
       <section className="fleet-panel">
-        <div className="fleet-toolbar"><h2>Calibragem da frota ativa</h2><Link className="fleet-text-link" to="/calibragem">Histórico</Link></div>
+        <div className="fleet-toolbar"><h2>Calibragem dos veículos com status ATIVO</h2><Link className="fleet-text-link" to="/calibragem">Histórico</Link></div>
         {cal.status === "rejected" ? <p className="fleet-error">{falha(cal.reason)}</p>
           : !cal.value.total ? <p className="fleet-muted">Nenhum veículo com status ATIVO.</p>
           : <ul className="fleet-distribution">{cal.value.grupos.map(g => {
@@ -87,6 +93,7 @@ export default function ResumoOperacional({ revisao }) {
             return <li key={g.nome}><div><span>{g.nome}</span><strong>{numero.format(g.total)} · {pct.toLocaleString("pt-BR", { style: "percent", maximumFractionDigits: 1 })}</strong></div>
               <meter min={0} max={1} value={pct} aria-label={g.nome} /></li>;
           })}</ul>}
+        <p className="fleet-muted">O cadastro ainda não comprova quais veículos estão operantes.</p>
       </section>
       <section className="fleet-panel">
         <div className="fleet-toolbar"><h2>Na reformadora</h2><Link className="fleet-text-link" to="/reformadora">Abrir reformadora</Link></div>
@@ -94,6 +101,11 @@ export default function ResumoOperacional({ revisao }) {
           : <><strong className="fleet-operational-total">{numero.format(coletas.count)}</strong><p className="fleet-muted">Itens de coleta com status NA REFORMADORA</p></>}
       </section>
     </div>
+    <section className="fleet-panel">
+      <div className="fleet-toolbar"><h2>Montagens confirmadas e CORE</h2><Link className="fleet-text-link" to="/carros">Abrir frota</Link></div>
+      {montagens.error ? <p className="fleet-muted">Resumo de montagens indisponível.</p>
+        : <p>{montagens.data.montados} montados · {montagens.data.core} CORE em uso · {montagens.data.sem_classificacao} sem identificação CORE</p>}
+    </section>
     <section className="fleet-panel">
       <div className="fleet-toolbar"><h2>Últimas conferências de estoque</h2><Link className="fleet-text-link" to="/estoque">Ver histórico</Link></div>
       {conferencias.error ? <p className="fleet-error">{falha(conferencias.error)}</p>

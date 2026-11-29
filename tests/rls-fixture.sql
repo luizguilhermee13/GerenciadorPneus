@@ -12,6 +12,7 @@ create table public.pneus (
   uid text primary key, "Emp" text not null, "Nr Pneu" text not null,
   dot text not null, marca text, medida text, vida text, desenho text,
   posicao text, localizacao text, garagem text, status_pneu text,
+  sulco_atual numeric, km_rodada numeric,
   unique ("Emp", "Nr Pneu")
 );
 insert into public.pneus (uid,"Emp","Nr Pneu",dot,marca) values ('27-001', '27', '001', '0000', 'Exemplo');
@@ -67,3 +68,5 @@ create trigger trigger_limpar_estoque before insert or update on public.pneus
 create function public.contar_pneus_reforma() returns int language sql as $$ select 1 $$;
 create function public.contar_total_pneus() returns bigint language sql as $$ select count(*) from public.pneus $$;
 create function public.mover_pneu_para_estoque(text,text) returns int language sql as $$ select 1 $$;
+
+alter table public.carros add column garagem_nome text;

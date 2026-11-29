@@ -20,10 +20,10 @@ function exportar(conferencia) {
     return '"' + texto.replaceAll('"', '""') + '"';
   };
   const dados = [
-    ["Data", "Garagem", "Localização", "Medida", "Categoria", "Sistema", "Físico", "Diferença", "Observação"],
+    ["Data", "Garagem", "Localização", "Medida", "Categoria", "Sistema", "Físico", "Diferença", "Justificativa", "Observação"],
     ...conferencia.linhas.map(l => [
       conferencia.criado_em, conferencia.garagem, conferencia.localizacao, conferencia.medida,
-      l.categoria, l.sistema, l.fisico, l.fisico - l.sistema, conferencia.observacao,
+      l.categoria, l.sistema, l.fisico, l.fisico - l.sistema, l.justificativa, conferencia.observacao,
     ]),
   ];
   const url = URL.createObjectURL(new Blob(["\ufeff", dados.map(l => l.map(delimitar).join(";")).join("\r\n")], { type: "text/csv;charset=utf-8" }));
@@ -138,7 +138,7 @@ export default function Conferencias({ operador }) {
       const { data, error } = await supabase.rpc("estimar_estoque", parametros());
       if (error) throw error;
       if (!data?.length) throw new Error("Nenhuma localização correspondente.");
-      setPrevia({ id: crypto.randomUUID(), linhas: data.map(l => ({ ...l, fisico: "" })) });
+      setPrevia({ id: crypto.randomUUID(), linhas: data.map(l => ({ ...l, fisico: "", justificativa: "" })) });
     } catch (error) {
       setErro(mensagem(error));
     } finally {
@@ -155,7 +155,7 @@ export default function Conferencias({ operador }) {
         ...parametros(),
         p_id: previa.id,
         p_observacao: observacao,
-        p_linhas: previa.linhas.map(l => ({ ...l, fisico: Number(l.fisico) })),
+        p_linhas: previa.linhas.map(l => ({ ...l, fisico: Number(l.fisico), justificativa: Number(l.fisico) === l.sistema ? "" : l.justificativa.trim() })),
       });
       if (error) throw error;
       setConfirmacao("Conferência gravada no histórico.");
@@ -192,14 +192,18 @@ export default function Conferencias({ operador }) {
       {erro && <p role="alert" className="fleet-error">{erro}</p>}
       {previa && <form onSubmit={salvar}>
         <div className="fleet-scroll stock-offset"><table className="fleet-table">
-          <thead><tr><th>Categoria</th><th>Sistema</th>{operador && <><th>Contagem física</th><th>Diferença</th></>}</tr></thead>
+          <thead><tr><th>Categoria</th><th>Sistema</th>{operador && <><th>Contagem física</th><th>Diferença</th><th>Justificativa</th></>}</tr></thead>
           <tbody>{previa.linhas.map((l, i) => <tr key={l.categoria}>
             <td>{l.categoria}</td><td>{l.sistema}</td>
             {operador && <><td><input type="number" required min="0" max="2147483647" step="1"
               aria-label={"Quantidade física: " + l.categoria} disabled={ativo} value={l.fisico}
               onChange={e => setPrevia({ ...previa, linhas: previa.linhas.map((item, n) =>
                 n === i ? { ...item, fisico: e.target.value } : item) })} /></td>
-              <td>{l.fisico === "" ? "—" : Number(l.fisico) - l.sistema}</td></>}
+              <td>{l.fisico === "" ? "—" : Number(l.fisico) - l.sistema}</td>
+              <td><input maxLength={500} disabled={ativo || l.fisico === "" || Number(l.fisico) === l.sistema}
+                aria-label={"Justificativa: " + l.categoria} value={l.justificativa}
+                onChange={e => setPrevia({ ...previa, linhas: previa.linhas.map((item, n) =>
+                  n === i ? { ...item, justificativa: e.target.value } : item) })} /></td></>}
           </tr>)}</tbody>
         </table></div>
         {operador && <div className="fleet-form stock-offset">
@@ -232,7 +236,7 @@ export default function Conferencias({ operador }) {
       </div>
       {detalhe && <div className="stock-offset">
         <h3>{detalhe.localizacao} · {detalhe.garagem} · {detalhe.medida}</h3>
-        <ul>{detalhe.linhas.map(l => <li key={l.categoria}>{l.categoria}: sistema {l.sistema}, físico {l.fisico}, diferença {l.fisico - l.sistema}</li>)}</ul>
+        <ul>{detalhe.linhas.map(l => <li key={l.categoria}>{l.categoria}: sistema {l.sistema}, físico {l.fisico}, diferença {l.fisico - l.sistema}{l.justificativa && " · " + l.justificativa}</li>)}</ul>
         {detalhe.observacao && <p>{detalhe.observacao}</p>}
       </div>}
     </section>

@@ -33,6 +33,8 @@ const IndicadoresRecapagem = lazy(() => import("../Reformadora/IndicadoresRecapa
 
 import { modulos } from "../Operacoes/painel";
 
+const DetalheOperacional = lazy(() => import("../Operacao/OperacaoPneus").then(m => ({ default: m.DetalheOperacional })));
+const HistoricoPneus = lazy(() => import("../Operacao/OperacaoPneus").then(m => ({ default: m.HistoricoPneus })));
 const Conferencias = lazy(() => import("../Estoque/Conferencias"));
 const Operacoes = lazy(() => import("../Operacoes/Operacoes"));
 const Pagina404 = () => (
@@ -61,7 +63,10 @@ export default function AppRoutes({ operador }) {
           element={<TelaInicial />}
         />
 
-        <Route path="/sulcos" element={<TelaInicial modo="sulcos" />} />
+        <Route path="/sulcos" element={<HistoricoPneus key="sulco" tipo="sulco" />} />
+        <Route path="/sulcos/resumo" element={<TelaInicial modo="sulcos" />} />
+        <Route path="/carros/:carro" element={<DetalheOperacional key="carro" operador={operador} />} />
+        <Route path="/pneus/rastreio/:uid" element={<DetalheOperacional key="pneu" operador={operador} />} />
         <Route path="/estoque" element={<Conferencias operador={operador} />} />
         <Route path="/estoque/resumo" element={<TelaInicial modo="estoque" />} />
         <Route path="/estoque/localizacoes" element={<PesquisaPneus modo="localizacao" operador={operador} />} />
@@ -139,7 +144,7 @@ export default function AppRoutes({ operador }) {
         <Route path="/calibragem">
           <Route
             index
-            element={<HistoricoOperacional key="calibragem" modulo="calibragem" />}
+            element={<HistoricoPneus key="calibragem" tipo="calibragem" />}
           />
           <Route
             path="atualizar"
@@ -163,7 +168,7 @@ export default function AppRoutes({ operador }) {
         <Route path="/movimentacoes">
           <Route
             index
-            element={<HistoricoOperacional key="movimentacoes" modulo="movimentacoes" />}
+            element={<HistoricoPneus key="movimentacoes" tipo="movimentacoes" />}
           />
           <Route
             path="atualizar"

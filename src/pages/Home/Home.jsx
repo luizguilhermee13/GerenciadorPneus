@@ -111,7 +111,7 @@ export default function TelaInicial({ modo = "dashboard" }) {
           ...(modo === "dashboard" ? situacoes.map(([nome, criterio]) => [nome, filtrados.filter(criterio).length]) : [])
         ].map(([label,v]) => <div className="fleet-kpi" key={label}><span>{label}</span><strong>{formatar(v)}</strong></div>)}
       </div>
-      {modo === "dashboard" && <p className="fleet-muted">CORE em uso: cadastro sem classificação específica. Indicadores de vida e situação usam os valores reconhecidos no cadastro.</p>}
+      {modo === "dashboard" && <p className="fleet-muted">Indicadores de vida e situação usam os valores reconhecidos no cadastro. Montagens e CORE confirmados aparecem no resumo operacional.</p>}
       <p className="fleet-warning">O gráfico de sulcos conta cada registro nas posições DD, DE, TDE, TDI, TEE e TEI com sulco válido. Dois pneus do mesmo carro contam duas vezes. A base ainda não permite confirmar o vínculo de todos os pneus com seus carros; registros sem posição não entram no gráfico. Estoque considera apenas a posição ESTOQUE.</p>
       {modo !== "estoque" && <Grafico titulo="Quantidade de pneus por sulco nas posições dos veículos" dados={sulcos} />}
       <div className="fleet-charts"><Grafico titulo="Pneus por marca (10 maiores)" dados={marcas.slice(0,10)} /><Grafico titulo="Pneus por vida" dados={vidas} cor="#2563eb" /></div>

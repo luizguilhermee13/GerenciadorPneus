@@ -5,7 +5,7 @@ const categorias = [
   ["Aguardando conserto", "status_pneu", "PARA CONSERTO", 20],
   ["Meia-vida", "vida", "MEIA VIDA|MEIA-VIDA", 30],
   ["Novos", "vida", "NOVO|N", 40],
-  ["Reformados", "vida", "REFORMADO|1REF|2REF|3REF|4REF|R1|R2|R3|R4", 40],
+  ["Reformados", "vida", "REFORMADO|@REFORMA", 40],
 ].map(([nome, campo, valor, prioridade]) => ({ nome, campo, valor, prioridade }));
 const estoque = (uid, vida, campos = {}) => ({
   uid: "DEMO-" + uid, "Emp": "DEMO", "Nr Pneu": String(uid).padStart(5, "0"),
@@ -13,24 +13,32 @@ const estoque = (uid, vida, campos = {}) => ({
   sulco_atual: 8, garagem: "Garagem Demo", posicao: "ESTOQUE",
   localizacao: "Borracharia Demo", status_pneu: "DISPONÍVEL", ...campos,
 });
+const carroId = numero => "00000000-0000-4000-8000-" + String(numero).padStart(12, "0");
 const tabelas = {
   pneus: [
     estoque(1, "NOVO"), estoque(2, "NOVO"), estoque(3, "1REF"), estoque(4, "MEIA VIDA"),
-    estoque(5, "2REF", { garagem: "Garagem Norte" }),
+    estoque(5, "R7", { garagem: "Garagem Norte" }),
     estoque(6, "1REF", { posicao: "DD", sulco_atual: 4 }),
     estoque(7, "1REF", { posicao: "DE", sulco_atual: 4 }),
     estoque(8, "2REF", { status_pneu: "PARA REFORMAR" }),
     estoque(9, "2REF", { status_pneu: "PARA CONSERTO" }),
     estoque(10, "3REF", { status_pneu: "SUCATA" }),
   ],
-  carros: [1, 2, 3, 4, 5].map(id => ({ id, status: id < 5 ? "ATIVO" : "INATIVO" })),
+  carros: [1, 2, 3, 4, 5].map(id => ({ id: carroId(id), numero_carro: "DEMO-" + (1000 + id), garagem_nome: "Garagem Demo", tipo: "Ônibus", ano: 2020, status: id < 5 ? "ATIVO" : "INATIVO" })),
   calibragem: [8, 22, 44].map((dias, i) => ({
-    id: i + 1, id_carro: i + 1, data_calibragem: new Date(Date.now() - dias * 86400000).toISOString().slice(0, 10),
+    id: i + 1, id_carro: carroId(i + 1), data_calibragem: new Date(Date.now() - dias * 86400000).toISOString().slice(0, 10),
   })),
   itens_coleta: [{ id: 1, status_item: "NA REFORMADORA" }, { id: 2, status_item: "ENTREGUE" }],
   estoque_localizacoes: [{ nome: "Estoque", campo: "posicao", valor: "ESTOQUE" }],
   estoque_categorias: categorias,
   estoque_conferencias: [],
+  pneu_montagens: [
+    { pneu_uid: "DEMO-6", carro_id: carroId(1), posicao: "DD" },
+    { pneu_uid: "DEMO-7", carro_id: carroId(1), posicao: "DE" },
+  ],
+  pneu_classificacoes: [{ pneu_uid: "DEMO-6", core: true }],
+  pneu_eventos: [],
+
 };
 let sessao = null;
 const listeners = new Set();
@@ -58,6 +66,7 @@ function consulta(tabela) {
       return this;
     },
     eq(campo, valor) { filtros.push(d => d[campo] === valor); return this; },
+    in(campo, valores) { filtros.push(d => valores.includes(d[campo])); return this; },
     gt(campo, valor) { filtros.push(d => d[campo] > valor); return this; },
     gte(campo, valor) { filtros.push(d => Date.parse(d[campo]) >= Date.parse(valor)); return this; },
     lte(campo, valor) { filtros.push(d => Date.parse(d[campo]) <= Date.parse(valor)); return this; },
@@ -98,16 +107,60 @@ function consulta(tabela) {
 function saldo({ p_local, p_garagem, p_medida }) {
   const local = tabelas.estoque_localizacoes.find(l => l.nome === p_local);
   if (!local) return [];
-  const regras = [...tabelas.estoque_categorias].sort((a, b) => a.prioridade - b.prioridade || comparar(a.nome, b.nome));
+  const regras = [...tabelas.estoque_categorias].sort((a, b) => Number(a.campo !== "status_pneu") - Number(b.campo !== "status_pneu") || a.prioridade - b.prioridade || comparar(a.nome, b.nome));
   const totais = new Map([...regras.map(r => [r.nome, 0]), ["Sem classificação", 0]]);
   for (const pneu of tabelas.pneus) {
     if (normalizar(pneu[local.campo]) !== normalizar(local.valor)
       || normalizar(pneu.garagem) !== normalizar(p_garagem)
       || normalizar(pneu.medida) !== normalizar(p_medida)) continue;
-    const nome = regras.find(r => r.valor.split("|").some(v => normalizar(v) === normalizar(pneu[r.campo])))?.nome ?? "Sem classificação";
+    const nome = regras.find(r => r.valor.split("|").some(v => normalizar(v) === normalizar(pneu[r.campo]) ||
+      (r.campo === "vida" && normalizar(v) === "@REFORMA" && /^(R[1-9]\d*|[1-9]\d*\s*REF)$/.test(normalizar(pneu.vida)))))?.nome ?? "Sem classificação";
     totais.set(nome, totais.get(nome) + 1);
   }
   return [...totais].sort(([a], [b]) => comparar(a, b)).map(([categoria, sistema]) => ({ categoria, sistema }));
+}
+
+function operacao({ p_empresa, p_fogo, p_carro, p_posicao, p_tipo, p_dados, p_observacao }) {
+  if (!operador()) return falha("Acesso de operador necessário.");
+  const pneu = tabelas.pneus.find(p => p.Emp === p_empresa && p["Nr Pneu"] === p_fogo);
+  if (!pneu) return falha("Pneu não encontrado para a empresa e o número de fogo.", "22023");
+  const montagem = tabelas.pneu_montagens.find(m => m.pneu_uid === pneu.uid);
+  let dados = { ...p_dados, marca: pneu.marca, medida: pneu.medida, vida: pneu.vida };
+  if (p_tipo === "instalacao") {
+    if (montagem || tabelas.pneu_montagens.some(m => m.carro_id === p_carro && m.posicao === p_posicao))
+      return falha("A posição está ocupada.", "23505");
+    const carro = tabelas.carros.find(c => c.id === p_carro);
+    if (!carro || !["DD","DE","TDE","TDI","TEE","TEI"].includes(p_posicao)) return falha("Montagem inválida.", "22023");
+    tabelas.pneu_montagens.push({ pneu_uid: pneu.uid, carro_id: p_carro, posicao: p_posicao });
+    dados = { ...dados, posicao_anterior: pneu.posicao, localizacao_anterior: pneu.localizacao };
+    Object.assign(pneu, { posicao: p_posicao, localizacao: null, garagem: carro.garagem_nome });
+  } else if (p_tipo === "core") {
+    if (typeof p_dados.core !== "boolean") return falha("Informe se o pneu é CORE.", "22023");
+    tabelas.pneu_classificacoes = tabelas.pneu_classificacoes.filter(c => c.pneu_uid !== pneu.uid);
+    tabelas.pneu_classificacoes.push({ pneu_uid: pneu.uid, core: p_dados.core });
+    p_carro = montagem?.carro_id;
+    p_posicao = montagem?.posicao;
+  } else {
+    if (montagem?.carro_id !== p_carro || montagem?.posicao !== p_posicao)
+      return falha("A montagem atual não corresponde à posição selecionada.", "22023");
+    if (p_tipo === "retirada") {
+      const local = tabelas.estoque_localizacoes.find(l => l.nome === p_dados.destino);
+      if (!local || !p_dados.garagem) return falha("Informe o destino.", "22023");
+      tabelas.pneu_montagens = tabelas.pneu_montagens.filter(m => m.pneu_uid !== pneu.uid);
+      Object.assign(pneu, { posicao: null, localizacao: null, garagem: p_dados.garagem, [local.campo]: local.valor });
+    } else if (p_tipo === "sulco") {
+      if (!Number.isFinite(p_dados.mm) || p_dados.mm < 0) return falha("Sulco inválido.", "22023");
+      pneu.sulco_atual = p_dados.mm;
+      if (p_dados.km != null) pneu.km_rodada = p_dados.km;
+    } else if (p_tipo === "calibragem") {
+      if (!(p_dados.antes >= 0 && p_dados.depois > 0)) return falha("Pressão inválida.", "22023");
+    } else return falha("Operação indisponível.", "22023");
+  }
+  const id = crypto.randomUUID();
+  tabelas.pneu_eventos.push({ id, pneu_uid: pneu.uid, empresa: pneu.Emp, fogo: pneu["Nr Pneu"], carro_id: p_carro,
+    posicao: p_posicao, ocorrido_em: new Date().toISOString(), responsavel: "Operador demo", tipo: p_tipo,
+    dados, observacao: p_observacao });
+  return responder(id);
 }
 
 export const supabase = {
@@ -131,6 +184,20 @@ export const supabase = {
   async rpc(nome, args) {
     if (!sessao) return falha("Entre na demonstração.");
     if (nome === "estimar_estoque") return responder(saldo(args));
+    if (nome === "resumo_pneus_montados") {
+      const sulcos = new Map();
+      let core = 0, semClassificacao = 0;
+      for (const { pneu_uid } of tabelas.pneu_montagens) {
+        const mm = tabelas.pneus.find(p => p.uid === pneu_uid)?.sulco_atual;
+        const classe = tabelas.pneu_classificacoes.find(c => c.pneu_uid === pneu_uid);
+        if (classe?.core) core++;
+        if (!classe) semClassificacao++;
+        if (mm != null && mm >= 0) sulcos.set(mm, (sulcos.get(mm) ?? 0) + 1);
+      }
+      return responder({ montados: tabelas.pneu_montagens.length, core, sem_classificacao: semClassificacao,
+        sulcos: [...sulcos].sort(([a], [b]) => a - b).map(([mm, quantidade]) => ({ mm, quantidade })) });
+    }
+    if (nome === "registrar_operacao_pneu") return operacao(args);
     if (nome !== "registrar_conferencia_estoque" || !operador()) return falha("Acesso de operador necessário.");
     if (tabelas.estoque_conferencias.some(c => c.id === args.p_id)) return responder(args.p_id);
     const esperado = saldo(args);
