@@ -45,3 +45,21 @@ estruturado. Indicadores de calibragem usam o cadastro atual e a data mais
 recente por veículo ativo. Etapas posteriores devem confirmar os estados
 operacionais e adicionar posição/pressão, detalhes de frota, movimentação
 transacional, empresa nos itens de coleta, sucatas, custos e importações.
+
+## Preview da Etapa 1
+
+O preview da branch `feat/etapa-1-gestao-pneus` na Vercel usa uma fonte local
+de dados fictícios e perfis de demonstração. Para reproduzir no computador,
+execute `npm run dev -- --mode estoque-preview`. A compilação de produção
+não inclui os dados nem a entrada de demonstração.
+
+Entre como operador e abra **Estoque e inventário**. Selecione **Estoque**,
+informe **Garagem Demo** e **275/80R22,5** e consulte o saldo. A categoria
+**Novos** tem dois pneus no sistema. Informe 1 para ver uma falta, 2 para
+conferir sem divergência ou 3 para ver uma sobra. Preencha também as demais
+categorias, inclusive zeros. Grave, veja o histórico e exporte o CSV.
+Use **Sair** e entre como consulta para confirmar as restrições visualmente.
+Recarregar a página descarta toda a sessão e as mudanças do preview.
+
+O preview serve à revisão visual e funcional. As políticas e as transações
+SQL devem ser verificadas em PostgreSQL/Supabase de homologação.

@@ -5,6 +5,9 @@ import Login from "./pages/Auth/Login";
 import { supabase } from "./services/supabaseClient";
 import "./App.css";
 
+const preview = import.meta.env.VITE_ESTOQUE_PREVIEW;
+const rotasPreview = new Set(["/", "/estoque", "/estoque/localizacoes", "/estoque/registros", "/estoque/resumo", "/sulcos", "/pneus/busca"]);
+
 const AppRoutes = lazy(() => import("./pages/router/routes"));
 
 const secoes = [
@@ -59,7 +62,10 @@ function Layout({ operador, sair, saindo, erro }) {
         <main id="conteudo" className="fleet-main">
           {erro && <p role="alert" className="fleet-error">{erro}</p>}
           <Suspense fallback={<p role="status">Carregando módulos…</p>}>
-            <AppRoutes operador={operador} />
+            {preview && <p className="fleet-warning">Preview da Etapa 1 · Dados fictícios. Alterações são descartadas ao recarregar a página.</p>}
+            {preview && !rotasPreview.has(pathname)
+              ? <p className="fleet-panel">Esta tela está fora do preview da Etapa 1. Use Visão geral ou Estoque e inventário.</p>
+              : <AppRoutes operador={operador} />}
           </Suspense>
         </main>
       </div>
@@ -92,6 +98,16 @@ export default function App() {
   }
 
   if (sessao === undefined) return <p className="fleet-signin" role="status">Verificando sessão…</p>;
+  if (!sessao && preview) return <main className="fleet-signin">
+    <section className="fleet-panel fleet-signin-form">
+      <h1>Preview da Etapa 1</h1>
+      <p className="fleet-muted">Dados fictícios. Escolha um perfil para testar.</p>
+      <div className="stock-actions stock-offset">
+        <button className="fleet-action" onClick={() => supabase.auth.entrarPreview("operador")}>Entrar como operador</button>
+        <button className="fleet-secondary" onClick={() => supabase.auth.entrarPreview("consulta")}>Entrar como consulta</button>
+      </div>
+    </section>
+  </main>;
   if (!sessao) return <Login />;
 
   const perfil = sessao.user.app_metadata ?? {};
