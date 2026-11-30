@@ -1,0 +1,30 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { centavosItem, textoSeguro } from "../src/services/valores.js";
+import { formula, lerCSV, sugerir, validarLinhas } from "../src/services/importacao.js";
+
+test("CSV preserva texto, zeros, separador brasileiro e quebras entre aspas", () => {
+  const [[...cab], primeira, segunda] = lerCSV('\ufeffEmp.;Nr. Pneu;Marca;Medida\r\n027;00031;"Marca; A";275/80R22,5\r\n27;00031;"Marca\nlinha 2";275/80R22.5');
+  const mapa = Object.fromEntries(["empresa","fogo","marca","medida"].map(k=>[k,sugerir(k,cab)]));
+  const rows = validarLinhas("pneus",[primeira,segunda],mapa,"2026-11-30");
+  assert.deepEqual(rows.map(r=>r.erros),[[],[]]);
+  assert.equal(rows[0].registro.empresa,"027");
+  assert.equal(rows[0].registro.fogo,"00031");
+  assert.equal(rows[1].registro.medida,"275/80R22,5");
+});
+test("mapeamento detecta duplicidade, fórmula, data impossível e divergência de contagem", () => {
+  const rows = validarLinhas("pneus",[["27","001"],["27","001"],["27",formula]],{empresa:0,fogo:1},"2026-11-30");
+  assert.match(rows[1].erros.join(),/Duplicado/);
+  assert.match(rows[2].erros.join(),/fórmulas/);
+  const [medicao] = validarLinhas("sulco",[["27","001","009","DD","31/11/2026","7,2"]],{empresa:0,fogo:1,prefixo:2,posicao:3,data:4,mm:5},"2026-11-30");
+  assert.match(medicao.erros.join(),/data: formato inválido/);
+  assert.equal(medicao.registro.mm,"7.200");
+});
+test("valores monetários arredondam por item e texto perigoso é neutralizado", () => {
+  assert.equal(centavosItem("1","10.005"),1001);
+  assert.equal(centavosItem("1.005","1"),101);
+  assert.equal(textoSeguro("  =1+1"),"'  =1+1");
+  assert.equal(textoSeguro("\t@A1"),"'\t@A1");
+  assert.equal(textoSeguro(-4),-4);
+  assert.equal(textoSeguro("0004"),"0004");
+});

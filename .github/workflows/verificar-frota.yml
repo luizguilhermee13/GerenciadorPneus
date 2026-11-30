@@ -23,6 +23,7 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run lint
+      - run: node --test tests/importacao.test.mjs
       - run: npm run build
       - name: Validar permissões e gravações no banco descartável
         run: |
@@ -37,4 +38,7 @@ jobs:
             -f tests/operacao-pneus.sql \
             -f supabase/migrations/202611300001_rastreio_coletas.sql \
             -f supabase/migrations/202611300002_sucateamento.sql \
-            -f tests/sucateamento.sql
+            -f tests/sucateamento.sql \
+            -f supabase/migrations/202611300003_financeiro.sql \
+            -f supabase/migrations/202611300004_importacoes.sql \
+            -f tests/financeiro-importacoes.sql

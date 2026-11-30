@@ -1,12 +1,12 @@
 import { BrowserRouter, NavLink, useLocation } from "react-router-dom";
 import { createElement, lazy, Suspense, useEffect, useState } from "react";
-import { LayoutDashboard, CircleDot, Truck, ArrowLeftRight, Boxes, Wrench, Gauge, Menu, X, Settings, Timer } from "lucide-react";
+import { LayoutDashboard, CircleDot, Truck, ArrowLeftRight, Boxes, Wrench, Gauge, Menu, X, Settings, Timer, Receipt, FileUp, Table2 } from "lucide-react";
 import Login from "./pages/Auth/Login";
 import { supabase } from "./services/supabaseClient";
 import "./App.css";
 
 const preview = import.meta.env.VITE_ESTOQUE_PREVIEW;
-const rotasPreview = new Set(["/", "/estoque", "/estoque/localizacoes", "/estoque/registros", "/estoque/resumo", "/sulcos", "/sulcos/resumo", "/pneus/busca", "/carros", "/movimentacoes", "/calibragem", "/sucateamento", "/reformadora", "/reformadora/enviar", "/reformadora/historico"]);
+const rotasPreview = new Set(["/", "/estoque", "/estoque/localizacoes", "/estoque/registros", "/estoque/resumo", "/sulcos", "/sulcos/resumo", "/pneus/busca", "/carros", "/movimentacoes", "/calibragem", "/sucateamento", "/custos", "/importacoes", "/relatorios", "/reformadora", "/reformadora/enviar", "/reformadora/atualizar", "/reformadora/historico"]);
 
 const AppRoutes = lazy(() => import("./pages/router/routes"));
 
@@ -26,6 +26,7 @@ const secoes = [
     ["/controle-km", "Controle KM", Timer],
     ["/equipamentos", "Equipamentos", Settings],
   ]],
+  ["Gestão financeira e dados", [["/custos", "Custos", Receipt], ["/importacoes", "Importações", FileUp], ["/relatorios", "Relatórios", Table2]]],
   ["Ambiente de teste", [["/demo", "Demonstração", LayoutDashboard]]],
 ];
 
@@ -63,7 +64,7 @@ function Layout({ operador, sair, saindo, erro }) {
         <main id="conteudo" className="fleet-main">
           {erro && <p role="alert" className="fleet-error">{erro}</p>}
           <Suspense fallback={<p role="status">Carregando módulos…</p>}>
-            {preview && <p className="fleet-warning">Preview das Etapas 1 a 3 · Dados fictícios. Alterações são descartadas ao recarregar a página.</p>}
+            {preview && <p className="fleet-warning">Preview das Etapas 1 a 4 · Dados fictícios. Alterações são descartadas ao recarregar a página.</p>}
             {preview && !rotasPreview.has(pathname) && !/^\/(carros|pneus\/rastreio)\/[^/]+$/.test(pathname)
               ? <p className="fleet-panel">Esta tela está fora deste preview. Use Visão geral ou Estoque e inventário.</p>
               : <AppRoutes operador={operador} />}
@@ -101,7 +102,7 @@ export default function App() {
   if (sessao === undefined) return <p className="fleet-signin" role="status">Verificando sessão…</p>;
   if (!sessao && preview) return <main className="fleet-signin">
     <section className="fleet-panel fleet-signin-form">
-      <h1>Preview das Etapas 1 a 3</h1>
+      <h1>Preview das Etapas 1 a 4</h1>
       <p className="fleet-muted">Dados fictícios. Escolha um perfil para testar.</p>
       <div className="stock-actions stock-offset">
         <button className="fleet-action" onClick={() => supabase.auth.entrarPreview("operador")}>Entrar como operador</button>

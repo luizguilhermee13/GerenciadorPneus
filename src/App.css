@@ -67,3 +67,14 @@
 .fleet-nav-section { display:grid; gap:3px; }
 .fleet-nav-section + .fleet-nav-section { border-top:1px solid var(--fleet-border); margin-top:6px; padding-top:8px; }
 .fleet-nav-section > p { padding:3px 12px; color:#4b5563; font-size:12px; font-weight:650; }
+
+.report-print { display:none; }
+@media print {
+  body:has(.report-print) .fleet-sidebar,
+  body:has(.report-print) .fleet-header,
+  body:has(.report-print) .report-controls,
+  body:has(.report-print) .report-screen { display:none; }
+  body:has(.report-print) .fleet-shell { display:block; background:white; }
+  .report-print { display:table; white-space:normal; }
+  .report-print tr { break-inside:avoid; }
+}

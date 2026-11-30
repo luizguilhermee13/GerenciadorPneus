@@ -1,3 +1,5 @@
+import { centavos, centavosItem, hoje, moeda } from "../services/valores";
+
 // Isolated browser data for the Stage 1 preview. No network client is installed here.
 const categorias = [
   ["Sucatas", "status_pneu", "SUCATA", 10],
@@ -30,13 +32,25 @@ const tabelas = {
   })),
   itens_coleta: [
     { id: "1", status_item: "NA REFORMADORA", pneu_uid: "DEMO-9", empresa_pneu: "DEMO", numero_fogo: "00009", motivo_saida: "CONSERTO" },
-    { id: "2", status_item: "ENTREGUE", pneu_uid: "DEMO-3", empresa_pneu: "DEMO", numero_fogo: "00003", motivo_saida: "REFORMA",
+    { id: "2", status_item: "ENTREGUE", pneu_uid: "DEMO-3", id_coleta:"coleta-demo-01", empresa_pneu: "DEMO", numero_fogo: "00003", motivo_saida: "REFORMA",
       data_entrega: new Date().toISOString().slice(0, 10), coletas: { numero_nota: "DEMO-01", id_reformadora: 1 } },
   ],
   empresas_reformadoras: [{ id: 1, nome: "Reformadora Demo" }],
   pneu_motivos_sucata: [{ codigo: "DEMO-01", descricao: "Dano na lateral", regiao: "Lateral", motivo_sistema: "LATERAL" }],
   pneu_sucatas: [],
-  coletas: [],
+  coletas: [{ id:"coleta-demo-01", numero_nota:"DEMO-01", data_envio:"2026-11-01", id_reformadora:1, id_garagem:1 }],
+  garagens: [{ id:1,nome:"Garagem Demo" }],
+  movimentacoes: [],
+  auditoria_inventario: [],
+  fin_fornecedores: [{ id:"fornecedor-demo", nome:"Fornecedor Demo", documento:null }],
+  fin_categorias: [
+    ["pneu","Compra de pneus novos"],["recapagem","Recapagens"],["conserto","Consertos"],
+    ["ferramenta","Compra de ferramentas"],["material","Materiais e suprimentos"],["outros","Outros serviços"],
+  ].map(([grupo,nome])=>({id:"categoria-"+grupo,grupo,nome})),
+  fin_notas: [],
+  fin_itens: [],
+  fin_parcelas: [],
+  frota_importacoes: [],
   estoque_localizacoes: [{ nome: "Estoque", campo: "posicao", valor: "ESTOQUE" }],
   estoque_categorias: categorias,
   estoque_conferencias: [],
@@ -100,6 +114,27 @@ function consulta(tabela) {
         });
         return responder(head ? null : structuredClone(linhas.slice(inicio, fim)), contagem ? linhas.length : null);
       }).then(resolve, reject);
+    },
+    update(registro) {
+      return {
+        async eq(campo, valor) {
+          if (!operador() || tabela !== "itens_coleta" || campo !== "id") return falha("Acesso de operador necessário.");
+          const item = tabelas.itens_coleta.find(i => i.id===valor);
+          if (!item || item.status_item!=="NA REFORMADORA" || registro.status_item!=="ENTREGUE") return falha("Retorno indisponível.","22023");
+          const {status_item,data_entrega,motivo_saida,valor_reforma,sulco,destino_pneu} = registro;
+          Object.assign(item,{status_item,data_entrega,motivo_saida,valor_reforma,sulco,destino_pneu});
+          return responder(null);
+        },
+      };
+    },
+    async insert(registro) {
+      if (!operador() || !["fin_fornecedores", "fin_categorias"].includes(tabela)) return falha("Acesso de operador necessário.");
+      const nome = registro.nome.trim();
+      if (!nome) return falha("Informe o nome.", "22023");
+      if (tabelas[tabela].some(r => normalizar(r.nome) === normalizar(nome)
+        || (registro.documento && r.documento === registro.documento))) return falha("Cadastro duplicado.", "23505");
+      tabelas[tabela].push({ ...registro, nome, id:crypto.randomUUID() });
+      return responder(null);
     },
     async upsert(registro) {
       if (!operador() || !["estoque_localizacoes", "estoque_categorias", "pneu_motivos_sucata"].includes(tabela)) return falha("Acesso de operador necessário.");
@@ -222,9 +257,83 @@ function enviarColeta({ pedido, nota, envio, reformadora, linhas }) {
     tabelas.itens_coleta.push({
       id: crypto.randomUUID(), status_item: "NA REFORMADORA", pneu_uid: localizados[i].uid,
       empresa_pneu: linha.empresa, numero_fogo: linha.fogo, motivo_saida: linha.motivo, coletas: coleta,
+      id_coleta: coleta.id, medida: linha.medida, valor_reforma: linha.preco, dot: linha.dot,
     });
   }
   return responder(pedido);
+}
+
+function nota({p_nota:n,p_itens:itens,p_parcelas:parcelas}) {
+  if(!operador()) return falha("Acesso de operador necessário.");
+  const duplicou = tabelas.fin_notas.some(x=>x.empresa===n.empresa && x.fornecedor_id===n.fornecedor_id && x.numero===n.numero && x.serie===(n.serie??""));
+  if(duplicou) return falha("Nota duplicada.", "23505");
+  const total = itens.reduce((v,i)=>v+centavosItem(i.quantidade,i.unitario),0);
+  if (!total || total!==centavos(n.total) || total!==parcelas.reduce((v,p)=>v+centavos(p.valor),0)
+    || parcelas.some(p=>p.vencimento<n.emissao||!centavos(p.valor))) return falha("Os valores e vencimentos precisam ser consistentes.", "22023");
+  const vinculos = new Set(tabelas.fin_itens.map(i=>i.coleta_item_id).filter(Boolean));
+  const aprovados = [];
+  for(const i of itens){
+    const grupo = tabelas.fin_categorias.find(x=>x.id===i.categoria_id)?.grupo;
+    if(n.coleta_id && ["recapagem","conserto"].includes(grupo)) {
+      const conflitantes = tabelas.fin_itens.some(a=>
+        tabelas.fin_notas.find(nota=>nota.id===a.nota_id)?.coleta_id===n.coleta_id
+        && tabelas.fin_categorias.find(c=>c.id===a.categoria_id)?.grupo===grupo
+        && (!a.coleta_item_id||!i.coleta_item_id));
+      const misturados = aprovados.some(a=>a.grupo===grupo && Boolean(a.coleta_item_id)!==Boolean(i.coleta_item_id));
+      if(conflitantes||misturados)return falha("Cobrança consolidada ou individual conflitante.","22023");
+    }
+    aprovados.push({...i,grupo});
+    if(!i.coleta_item_id)continue;
+    if(vinculos.has(i.coleta_item_id))return falha("Item de coleta já faturado.","23505");
+    const c=tabelas.itens_coleta.find(x=>x.id===i.coleta_item_id);
+    const cat=tabelas.fin_categorias.find(x=>x.id===i.categoria_id);
+    if(!c || c.id_coleta!==n.coleta_id || c.empresa_pneu!==n.empresa || c.status_item!=="ENTREGUE" || Number(i.quantidade)!==1
+      || !(cat?.grupo==="recapagem"&&c.motivo_saida==="REFORMA"||cat?.grupo==="conserto"&&c.motivo_saida==="CONSERTO"))
+      return falha("Item da coleta incompatível.","22023");
+    vinculos.add(i.coleta_item_id);
+  }
+  const id=n.id??crypto.randomUUID();
+  tabelas.fin_notas.push({...n,id,serie:n.serie??""});
+  tabelas.fin_itens.push(...itens.map(i=>({...i,id:crypto.randomUUID(),nota_id:id,total:moeda(centavosItem(i.quantidade,i.unitario))})));
+  tabelas.fin_parcelas.push(...parcelas.map(p=>({...p,id:crypto.randomUUID(),nota_id:id,pago_em:null})));
+  return responder(id);
+}
+
+function importar({p_tipo:tipo,p_arquivo:arquivo,p_linhas:linhas}) {
+  if(!operador()) return falha("Acesso de operador necessário.");
+  const copia=structuredClone(tabelas);
+  const rejeitar = erro => { Object.assign(tabelas,copia); return erro; };
+  const assinatura=tipo+JSON.stringify(linhas.map(l=>JSON.stringify(l)).sort());
+  if(tabelas.frota_importacoes.some(l=>l.assinatura===assinatura))return falha("Lote duplicado.","23505");
+  for(const r of linhas){
+    if(tipo==="pneus"){
+      const uid=r.uid||r.empresa+"-"+r.fogo;
+      if(tabelas.pneus.some(p=>p.uid===uid||p.Emp===r.empresa&&p["Nr Pneu"]===r.fogo))return rejeitar(falha("Pneu duplicado.","23505"));
+      tabelas.pneus.push({uid,Emp:r.empresa,"Nr Pneu":r.fogo,dot:r.dot||"0000",marca:r.marca,medida:r.medida,vida:r.vida});
+    } else if(tipo==="carros"){
+      if(tabelas.carros.some(c=>c.numero_carro===r.prefixo))return rejeitar(falha("Veículo duplicado.","23505"));
+      tabelas.carros.push({id:crypto.randomUUID(),numero_carro:r.prefixo,garagem_nome:r.garagem,tipo:r.tipo,ano:r.ano});
+    } else if(tipo==="notas"){
+      const f=tabelas.fin_fornecedores.find(v=>normalizar(v.nome)===normalizar(r.fornecedor));
+      const c=tabelas.fin_categorias.find(v=>normalizar(v.nome)===normalizar(r.categoria));
+      if(!f||!c)return rejeitar(falha("Fornecedor ou categoria não cadastrado.","22023"));
+      const resposta=nota({
+        p_nota:{...r,fornecedor_id:f.id},p_itens:[{...r,categoria_id:c.id}],
+        p_parcelas:[{ordem:1,vencimento:r.vencimento,valor:r.total}],
+      });
+      if(resposta.error)return rejeitar(resposta);
+    } else {
+      if(r.data!==hoje())return rejeitar(falha("Somente medições do dia.","22023"));
+      const carro=tabelas.carros.find(c=>c.numero_carro===r.prefixo);
+      const medicao=tipo==="sulco"?{mm:Number(r.mm),...(r.km?{km:Number(r.km)}:{})}:{antes:Number(r.antes),depois:Number(r.depois)};
+      const resposta=operacao({p_empresa:r.empresa,p_fogo:r.fogo,p_carro:carro?.id,p_posicao:r.posicao,
+        p_tipo:tipo,p_dados:medicao,p_observacao:"Importação fictícia"});
+      if(resposta.error)return rejeitar(resposta);
+    }
+  }
+  const id=crypto.randomUUID();
+  tabelas.frota_importacoes.push({id,tipo,arquivo,quantidade:linhas.length,criado_em:new Date().toISOString(),assinatura});
+  return responder(id);
 }
 
 export const supabase = {
@@ -247,6 +356,20 @@ export const supabase = {
   from: consulta,
   async rpc(nome, args) {
     if (!sessao) return falha("Entre na demonstração.");
+    if (nome === "registrar_nota_pneu") return nota(args);
+    if (nome === "importar_lote_frota") return importar(args);
+    if (nome === "pagar_parcela_pneu") {
+      if (!operador()) return falha("Acesso de operador necessário.");
+      const p=tabelas.fin_parcelas.find(p=>p.id===args.p_id);
+      const n=tabelas.fin_notas.find(n=>n.id===p?.nota_id);
+      if(!n||p.pago_em||args.p_data< n.emissao||args.p_data>hoje())return falha("Parcela ou data de pagamento inválida.","22023");
+      p.pago_em=args.p_data;
+      return responder(null);
+    }
+    if (nome === "resumo_financeiro_pneus") return responder({
+      mes:tabelas.fin_notas.filter(n=>n.emissao.startsWith(hoje().slice(0,7))).reduce((v,n)=>v+centavos(n.total),0)/100,
+      aberto:tabelas.fin_parcelas.filter(p=>!p.pago_em).reduce((v,p)=>v+centavos(p.valor),0)/100,
+    });
     if (nome === "registrar_sucata_pneu") return sucata(args);
     if (nome === "registrar_coleta_frota_v2") return enviarColeta(args);
     if (nome === "resumo_sucatas") {

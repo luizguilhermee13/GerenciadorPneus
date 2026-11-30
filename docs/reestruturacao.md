@@ -141,3 +141,80 @@ ficha, aprove com `DEMO-01` e confirme a baixa. O rastreio mostra a coleta
 fictícia anterior e a ficha. Para testar novo envio manual, em **Reformadora**
 use outro pneu fictício, por exemplo `DEMO / 00002`. OCR fica desativado no
 preview.
+
+## Etapa 4 — custos, importações e relatórios
+
+| Etapa | Entregas preservadas e verificadas |
+|---|---|
+| 1 | Visão geral, estoque, conferência, categorias, justificativas e histórico |
+| 2 | Montagem, retirada, sulco, calibragem, CORE e rastreio por pneu |
+| 3 | Coleta transacional e seu vínculo, triagem e baixa de sucata |
+| 4 | Notas, parcelas, fornecedores, categorias, importação validada e central de relatórios |
+
+### Regras e decisões de homologação
+
+1. Aplique as migrações anteriores, depois `202611300003_financeiro.sql` e
+   `202611300004_importacoes.sql` em uma cópia de homologação. O schema de
+   origem já possui cadastro de pneus/veículos, coletas e itens, montagem e
+   eventos, mas não notas, parcelas nem auditoria de importação.
+2. A identificação fiscal usa empresa, fornecedor, série e número, com texto
+   para preservar zeros. Valide com a área financeira se é preciso incluir
+   filial/CNPJ emitente, chave NF-e, crédito ou nota cancelada. O sistema
+   guarda somente parcelas integralmente pagas e ainda não modela pagamento
+   parcial, estorno, desconto, tributos ou conciliação bancária.
+3. O banco arredonda o total de cada item para dois dígitos decimais, soma os
+   itens e exige igualdade com o total declarado e com as parcelas. A
+   distribuição pelo formulário reparte os centavos restantes nas primeiras
+   parcelas; vencimentos são informados pelo operador. O dashboard usa data de
+   emissão para despesas e situação das parcelas dessas notas para pago e
+   em aberto. Vencido é anterior a hoje, e próximo inclui hoje até sete dias
+   à frente no calendário de São Paulo. O filtro de categoria não reparte
+   parcelas de notas com várias categorias. Médias são custo dividido por
+   quantidade faturada na categoria.
+4. Um vínculo individual deve apontar para um item entregue da mesma coleta,
+   empresa e serviço, no máximo uma vez. Nota consolidada pode vincular só a
+   coleta. Custos de coleta operacionais não são somados às notas no
+   financeiro. Na mesma coleta e grupo (recapagem ou conserto), uma cobrança
+   consolidada bloqueia outra nota do mesmo grupo e não pode ser misturada
+   com itens individuais. Valide a política com notas parciais legítimas,
+   o tratamento de notas sem vínculo e eventual regra de rateio. CPK segue indisponível: faltam
+   custos completos e intervalos rastreáveis de quilômetros do mesmo pneu.
+5. A importação é atômica, em lotes de 1 a 500 registros e até 3 MB no
+   frontend. Pneus e veículos são somente inseridos. O UID do pneu é preservado
+   se informado, caso contrário usa empresa-número de fogo. Montagens e
+   históricos não são substituídos. Sulcos/calibragens só aceitam registros
+   do dia para posições montadas confirmadas e usam a RPC operacional.
+   A planilha financeira inicial aceita uma nota com um item e uma parcela por
+   linha, com fornecedor/categoria cadastrados; múltiplos itens/parcelas são
+   cadastrados em Custos. Fórmulas em células mapeadas são rejeitadas, e macros
+   não são executadas. XLSX preserva texto e máscaras simples de zeros; se os
+   zeros já se perderam na origem, solicite o arquivo com os códigos em texto.
+6. Relatórios usam a sessão e RLS. A tela divide a visualização em páginas,
+   enquanto CSV, XLSX e impressão/PDF do navegador usam todo o recorte
+   consultado. Caminhos de leitura paginam por chave; nenhuma chave
+   administrativa está no frontend. Campos legados sem empresa/garagem só
+   aparecem onde o filtro permite. Fórmulas são neutralizadas em texto
+   exportado. Para muito volume, filtre antes de imprimir.
+7. Confirme antes da implantação se custos precisam de perfil financeiro
+   separado ou segregação por empresa. A política atual é a mesma da frota:
+   Consulta lê os dados autorizados do projeto inteiro e Operador registra;
+   usuários sem perfil não têm acesso. Valide acessos, integridade dos dados
+   legados e o impacto em integrações com permissões reais em homologação.
+
+### Testes no preview
+
+- **Custos:** entre como operador, cadastre um fornecedor e lance uma nota
+  fictícia com dois itens de R$ 60 e R$ 40. Declare R$ 100, crie duas
+  parcelas, distribua os valores e grave. Abra a nota, confirme um pagamento
+  com data válida e confira os valores em aberto, pagos e por categoria.
+  Para verificar vínculo, a coleta fictícia `DEMO-01` tem o pneu
+  `DEMO / 00003` entregue em reforma.
+- **Importações:** baixe o CSV ou o Excel na tela. A aba Inconsistências tem
+  duplicidade e campo obrigatório ausente. Valide antes de confirmar. Reenvie
+  o CSV importado e confira que aparece duplicidade. A aba Veículos usa um
+  prefixo com zeros. Para sulco/calibragem, use a data corrente e uma posição
+  existente, por exemplo DEMO / 00006, DEMO-1001, DD.
+- **Relatórios:** escolha Custos com pneus ou Histórico individual, aplique
+  filtros e gere o relatório. Compare CSV, Excel e impressão com o total de
+  registros. Entre como Consulta e confirme leitura/exportação sem botões de
+  gravação. Os dados do preview são fictícios e reiniciam ao recarregar.

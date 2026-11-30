@@ -52,14 +52,15 @@ async function calibragem(signal) {
 }
 
 async function leituras(signal) {
-  const [coletas, conferencias, montagens] = await Promise.all([
+  const [coletas, conferencias, montagens, financeiro] = await Promise.all([
     supabase.from("itens_coleta").select("id", { count: "exact", head: true })
       .eq("status_item", "NA REFORMADORA").abortSignal(signal),
     supabase.from("estoque_conferencias").select("id,criado_em,garagem,localizacao,medida,linhas,observacao")
       .order("criado_em", { ascending: false }).order("id").limit(5).abortSignal(signal),
     supabase.rpc("resumo_pneus_montados"),
+    supabase.rpc("resumo_financeiro_pneus"),
   ]);
-  return { coletas, conferencias, montagens };
+  return { coletas, conferencias, montagens, financeiro };
 }
 
 function falha(error) {
@@ -81,7 +82,7 @@ export default function ResumoOperacional({ revisao }) {
 
   if (!dados) return <p role="status" className="fleet-panel">Carregando calibragem, coletas e conferências…</p>;
   const { cal, leit } = dados;
-  const { coletas, conferencias, montagens } = leit.value ?? { coletas: { error: leit.reason }, conferencias: { error: leit.reason }, montagens: { error: leit.reason } };
+  const { coletas, conferencias, montagens, financeiro } = leit.value ?? { coletas: { error: leit.reason }, conferencias: { error: leit.reason }, montagens: { error: leit.reason }, financeiro: { error: leit.reason } };
   return <>
     <div className="fleet-charts">
       <section className="fleet-panel">
@@ -105,6 +106,12 @@ export default function ResumoOperacional({ revisao }) {
       <div className="fleet-toolbar"><h2>Montagens confirmadas e CORE</h2><Link className="fleet-text-link" to="/carros">Abrir frota</Link></div>
       {montagens.error ? <p className="fleet-muted">Resumo de montagens indisponível.</p>
         : <p>{montagens.data.montados} montados · {montagens.data.core} CORE em uso · {montagens.data.sem_classificacao} sem identificação CORE</p>}
+    </section>
+    <section className="fleet-panel">
+      <div className="fleet-toolbar"><h2>Custos de pneus</h2><Link className="fleet-text-link" to="/custos">Abrir financeiro</Link></div>
+      {financeiro.error ? <p className="fleet-muted">Resumo financeiro indisponível.</p>
+        : <p>Notas emitidas no mês: {Number(financeiro.data.mes).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}
+          {" · "}Parcelas em aberto: {Number(financeiro.data.aberto).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}</p>}
     </section>
     <section className="fleet-panel">
       <div className="fleet-toolbar"><h2>Últimas conferências de estoque</h2><Link className="fleet-text-link" to="/estoque">Ver histórico</Link></div>

@@ -35,6 +35,9 @@ import { modulos } from "../Operacoes/painel";
 
 const DetalheOperacional = lazy(() => import("../Operacao/OperacaoPneus").then(m => ({ default: m.DetalheOperacional })));
 const HistoricoPneus = lazy(() => import("../Operacao/OperacaoPneus").then(m => ({ default: m.HistoricoPneus })));
+const Financeiro = lazy(() => import("../Financeiro/Financeiro"));
+const Importacoes = lazy(() => import("../Importacoes/Importacoes"));
+const Relatorios = lazy(() => import("../Relatorios/Relatorios"));
 const Sucatas = lazy(() => import("../Sucatas/Sucatas"));
 const Conferencias = lazy(() => import("../Estoque/Conferencias"));
 const Operacoes = lazy(() => import("../Operacoes/Operacoes"));
@@ -68,6 +71,9 @@ export default function AppRoutes({ operador }) {
         <Route path="/sulcos/resumo" element={<TelaInicial modo="sulcos" />} />
         <Route path="/carros/:carro" element={<DetalheOperacional key="carro" operador={operador} />} />
         <Route path="/pneus/rastreio/:uid" element={<DetalheOperacional key="pneu" operador={operador} />} />
+        <Route path="/custos" element={<Financeiro operador={operador} />} />
+        <Route path="/importacoes" element={<Importacoes operador={operador} />} />
+        <Route path="/relatorios" element={<Relatorios />} />
         <Route path="/sucateamento" element={<Sucatas operador={operador} />} />
         <Route path="/estoque" element={<Conferencias operador={operador} />} />
         <Route path="/estoque/resumo" element={<TelaInicial modo="estoque" />} />
