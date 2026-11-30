@@ -34,4 +34,7 @@ jobs:
             -f supabase/migrations/202611290002_regras_conferencia.sql \
             -f tests/estoque.sql \
             -f supabase/migrations/202611290003_operacao_pneus.sql \
-            -f tests/operacao-pneus.sql
+            -f tests/operacao-pneus.sql \
+            -f supabase/migrations/202611300001_rastreio_coletas.sql \
+            -f supabase/migrations/202611300002_sucateamento.sql \
+            -f tests/sucateamento.sql

@@ -35,6 +35,7 @@ import { modulos } from "../Operacoes/painel";
 
 const DetalheOperacional = lazy(() => import("../Operacao/OperacaoPneus").then(m => ({ default: m.DetalheOperacional })));
 const HistoricoPneus = lazy(() => import("../Operacao/OperacaoPneus").then(m => ({ default: m.HistoricoPneus })));
+const Sucatas = lazy(() => import("../Sucatas/Sucatas"));
 const Conferencias = lazy(() => import("../Estoque/Conferencias"));
 const Operacoes = lazy(() => import("../Operacoes/Operacoes"));
 const Pagina404 = () => (
@@ -67,6 +68,7 @@ export default function AppRoutes({ operador }) {
         <Route path="/sulcos/resumo" element={<TelaInicial modo="sulcos" />} />
         <Route path="/carros/:carro" element={<DetalheOperacional key="carro" operador={operador} />} />
         <Route path="/pneus/rastreio/:uid" element={<DetalheOperacional key="pneu" operador={operador} />} />
+        <Route path="/sucateamento" element={<Sucatas operador={operador} />} />
         <Route path="/estoque" element={<Conferencias operador={operador} />} />
         <Route path="/estoque/resumo" element={<TelaInicial modo="estoque" />} />
         <Route path="/estoque/localizacoes" element={<PesquisaPneus modo="localizacao" operador={operador} />} />

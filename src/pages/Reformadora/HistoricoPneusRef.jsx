@@ -1,3 +1,4 @@
+import { Link } from "react-router-dom";
 import { useState, useEffect } from "react";
 import { supabase } from "../../services/supabaseClient";
 import { Search, History, Loader2, Gauge } from "lucide-react";
@@ -63,8 +64,8 @@ function HistoricoPneusRef() {
     return new Date(dataStr).toLocaleDateString("pt-BR", { timeZone: "UTC" });
   };
 
-  const pneusFiltrados = historico.filter((p) =>
-    p.numero_fogo?.toLowerCase().includes(busca.toLowerCase()),
+  const pneusFiltrados = historico.filter(p =>
+    [p.empresa_pneu, p.numero_fogo].filter(Boolean).join(" / ").toLowerCase().includes(busca.toLowerCase()),
   );
 
   if (erroConsulta) return <p role="alert" className="fleet-error">{erroConsulta}</p>;
@@ -135,7 +136,9 @@ function HistoricoPneusRef() {
                       </td>
                       <td className="p-6">
                         <span className="bg-red-50 text-red-600 px-4 py-2 rounded-xl text-xl font-black border border-red-100 inline-block">
-                          {item.numero_fogo}
+                          {item.pneu_uid
+                            ? <Link className="fleet-text-link" to={"/pneus/rastreio/" + encodeURIComponent(item.pneu_uid)}>{item.empresa_pneu} / {item.numero_fogo}</Link>
+                            : <span>{item.numero_fogo} · Empresa não identificada</span>}
                         </span>
                       </td>
                       <td className="p-6 text-lg font-bold text-orange-600 uppercase">

@@ -260,7 +260,7 @@ function ColetasFeitas() {
                               </td>
                               <td className="p-4">
                                 {editandoItem?.id === item.id &&
-                                editandoItem?.campo === "numero_fogo" ? (
+                                item.pneu_uid ? <span>{item.empresa_pneu} / {item.numero_fogo}</span> : editandoItem?.campo === "numero_fogo" ? (
                                   <input
                                     autoFocus
                                     className="border border-blue-500 rounded px-1 py-0.5 w-20 outline-none"
@@ -284,7 +284,7 @@ function ColetasFeitas() {
                                     }
                                   >
                                     <span className="text-blue-600 font-black">
-                                      {item.numero_fogo}
+                                      {item.empresa_pneu ? item.empresa_pneu + " / " : ""}{item.numero_fogo}
                                     </span>
                                     <Edit2
                                       size={10}

@@ -112,3 +112,32 @@ Confira o histórico e os resumos de sulco, calibragem, movimentações e CORE.
 No estoque, informe uma contagem diferente e preencha a justificativa,
 grave e confira o histórico ou CSV. O perfil de consulta visualiza resultados
 sem registrar operações. Recarregar a página restaura a demonstração.
+
+## Etapa 3 — coletas e sucateamento
+
+- As novas coletas guardam UID e empresa de cada pneu em transação. Seus itens
+  vinculados podem ser abertos no rastreio individual. Itens antigos continuam
+  visíveis, com empresa não identificada. O mesmo número de fogo pode existir
+  em empresas diferentes, por isso não há associação retroativa automática.
+- Sucateamento tem filas de análise, baixa pendente e baixados. Registre primeiro
+  o pneu, depois aprove com motivo cadastrado e confirme a baixa. A baixa muda
+  a situação para `SUCATA` sem excluir cadastro ou históricos. É bloqueada
+  para posições de montagem e coletas abertas com vínculo confirmado; o bloqueio
+  também impede instalar ou enviar novamente um pneu já baixado.
+- Confirme manualmente se existem coletas antigas não vinculadas antes da baixa.
+  A quantidade de reformas confirmadas na ficha cobre apenas itens entregues
+  vinculados com serviço REFORMA. A vida cadastrada é mantida sem limite de R4.
+  O anexo opcional aceita uma URL HTTPS acessível aos operadores; não há upload.
+- Os indicadores de baixas agrupam por vida, marca, medida, motivo, região,
+  mês/ano e quilometragem em faixas de 10 mil km. A lista mostra até 20 grupos.
+- Aplique em homologação as migrações `202611300001_rastreio_coletas.sql`
+  e `202611300002_sucateamento.sql` após as etapas anteriores. Cadastre os
+  códigos de motivo adotados pela operação antes de abrir o módulo para uso.
+  Valide regras de autorização da baixa, mapeamento de motivos e tratamento de
+  coletas sem empresa. O catálogo de motivos real não é importado da planilha.
+
+No preview, em **Sucateamento**, envie `DEMO / 00003` para análise. Abra a
+ficha, aprove com `DEMO-01` e confirme a baixa. O rastreio mostra a coleta
+fictícia anterior e a ficha. Para testar novo envio manual, em **Reformadora**
+use outro pneu fictício, por exemplo `DEMO / 00002`. OCR fica desativado no
+preview.

@@ -35,7 +35,7 @@ const MEDIDAS_LISTA = [
   "235/75R17.5",
 ];
 
-const EMPRESAS_LISTA = ["27", "28", "77", "027"];
+const EMPRESAS_LISTA = import.meta.env.VITE_ESTOQUE_PREVIEW ? ["DEMO"] : ["27", "28", "77", "027"];
 
 const GARAGENS = [
   { id: 1, nome: "SÃO FRANCISCO" },
@@ -122,6 +122,7 @@ function EnviarColeta() {
   };
 
   const handleCameraChange = async (event) => {
+    if (import.meta.env.VITE_ESTOQUE_PREVIEW) return;
     const file = event.target.files[0];
     if (!file) return;
 
@@ -238,7 +239,7 @@ function EnviarColeta() {
             />
             <button
               onClick={() => fileInputRef.current.click()}
-              disabled={ocrLoading}
+              disabled={ocrLoading || import.meta.env.VITE_ESTOQUE_PREVIEW}
               className="bg-emerald-600 disabled:bg-emerald-400 text-white px-4 py-2 rounded-lg font-bold flex items-center gap-2"
             >
               {ocrLoading ? (

@@ -231,7 +231,7 @@ function AtualizarColeta() {
                     <td className="px-6 py-4">
                       <div className="flex items-center gap-3">
                         <span className="font-black text-slate-700 text-base">
-                          {item.numero_fogo}
+                          {item.empresa_pneu ? item.empresa_pneu + " / " : ""}{item.numero_fogo}
                         </span>
                         <div className="h-4 w-[1px] bg-slate-200 mx-1"></div>
                         <span className="bg-amber-50 text-amber-700 px-2 py-1 rounded-md font-bold text-[10px] border border-amber-100">

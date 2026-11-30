@@ -142,6 +142,38 @@ async function detalhe({ carro, uid, signal }) {
   return { entidade: pneu.data[0], montagens: montagens.data, core: classificacao.data[0]?.core };
 }
 
+function RastreioComplementar({ uid }) {
+  const [dados, setDados] = useState(null);
+  useEffect(() => {
+    const controller = new AbortController();
+    Promise.all([
+      consultar(supabase.from("itens_coleta").select("id,status_item,data_entrega,motivo_saida,coletas(numero_nota,data_envio)")
+        .eq("pneu_uid", uid).order("id").limit(20).abortSignal(controller.signal)),
+      consultar(supabase.from("pneu_sucatas").select("estado,baixado_em,dados").eq("pneu_uid", uid).limit(1).abortSignal(controller.signal)),
+    ]).then(([coletas, sucatas]) => {
+      if (!controller.signal.aborted) setDados({ coletas: coletas.data, sucata: sucatas.data[0] });
+    }).catch(error => {
+      if (!controller.signal.aborted) setDados({ erro: mensagemOperacao(error) });
+    });
+    return () => controller.abort();
+  }, [uid]);
+  return <section className="fleet-panel">
+    <h2>Reformadora e sucateamento</h2>
+    {!dados ? <p role="status">Carregando vínculos…</p> : dados.erro
+      ? <p className="fleet-error" role="alert">{dados.erro}</p> : <>
+        {!dados.coletas.length ? <p className="fleet-muted">Nenhum item de coleta com vínculo confirmado.</p> : <>
+          <p className="fleet-muted">Até 20 itens de coleta vinculados.</p>
+          <ul>{dados.coletas.map(c => <li key={c.id}>
+            {c.coletas?.numero_nota ?? "Sem nota"} · {c.status_item} · {c.motivo_saida || "Sem serviço"}
+            {c.data_entrega ? " · Retorno: " + c.data_entrega : ""}
+          </li>)}</ul>
+        </>}
+        {dados.sucata && <p>Sucateamento: {{ analise: "aguardando análise", baixa_pendente: "aguardando baixa", baixado: "baixado" }[dados.sucata.estado]}
+          {dados.sucata.dados.motivo ? " · " + dados.sucata.dados.motivo : ""}</p>}
+      </>}
+  </section>;
+}
+
 const labelCore = valor => valor === undefined ? "CORE não informado" : valor ? "CORE" : "Não CORE";
 
 export function DetalheOperacional({ operador }) {
@@ -197,6 +229,7 @@ function Detalhe({ carro, uid, operador }) {
           locais={valor.locais ?? []} concluir={texto => { setFeedback(texto); setValor(null); setVersao(v => v + 1); }} />
       </div>
     </section>}
+    {uid && <RastreioComplementar uid={uid} />}
     <Historico carro={carro} uid={uid} versao={versao} />
   </div>;
 }
