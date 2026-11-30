@@ -1,5 +1,6 @@
 import { Link } from "react-router-dom";
 import { useState, useEffect } from "react";
+import { todas } from "../../services/dadosFrota";
 import { supabase } from "../../services/supabaseClient";
 import { Search, History, Loader2, Gauge } from "lucide-react";
 
@@ -16,22 +17,9 @@ function HistoricoPneusRef() {
   const buscarHistoricoEntregues = async () => {
     try {
       setLoading(true);
-      // Filtramos apenas onde status_item é ENTREGUE
-      const { data, error } = await supabase
-        .from("itens_coleta")
-        .select(
-          `
-          *,
-          coletas (
-            numero_nota,
-            id_reformadora
-          )
-        `,
-        )
-        .eq("status_item", "ENTREGUE")
-        .order("data_entrega", { ascending: false });
-
-      if (error) throw error;
+      const data = await todas("itens_coleta", "*,coletas(numero_nota,id_reformadora)",
+        q=>q.eq("status_item","ENTREGUE"));
+      data.sort((a,b)=>String(b.data_entrega ?? "").localeCompare(String(a.data_entrega ?? "")));
 
       // Buscar nomes das reformadoras para exibir no histórico
       const { data: refData, error: erroReformadoras } = await supabase

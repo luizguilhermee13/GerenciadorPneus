@@ -1,8 +1,9 @@
 import React, { useState, useEffect } from "react";
+import { aviso, obter, todas } from "../../services/dadosFrota";
 import { supabase } from "../../services/supabaseClient";
 import { Save, Loader2, CheckSquare, Square, Search } from "lucide-react";
 
-function AtualizarColeta() {
+function AtualizarColeta({ operador }) {
   const [itensPendentes, setItensPendentes] = useState([]);
   const [selecionados, setSelecionados] = useState([]);
   const [erroConsulta, setErroConsulta] = useState("");
@@ -22,11 +23,7 @@ function AtualizarColeta() {
     try {
       setLoading(true);
     setErroConsulta("");
-      const { data, error } = await supabase
-        .from("itens_coleta")
-        .select(`*, coletas (numero_nota, data_envio)`)
-        .eq("status_item", "NA REFORMADORA");
-      if (error) throw error;
+      const data = await todas("itens_coleta", "*,coletas(numero_nota,data_envio)", q => q.eq("status_item","NA REFORMADORA"));
       setItensPendentes(data || []);
     } catch (err) {
       console.error(err);
@@ -82,34 +79,26 @@ function AtualizarColeta() {
     });
   };
 
-  const confirmarEntrega = async () => {
-    if (!selecionados.length) return alert("Selecione ao menos um pneu!");
-    if (!window.confirm(`Confirmar retorno de ${selecionados.length} pneus?`))
-      return;
+  const [feedback, setFeedback] = useState(null);
 
+  const confirmarEntrega = async () => {
+    if (!operador || !selecionados.length || loading) return;
+    if (!window.confirm(`Confirmar retorno de ${selecionados.length} pneus?`)) return;
     setLoading(true);
+    setFeedback(null);
     try {
-      for (const id of selecionados) {
-        const itemOriginal = itensPendentes.find((i) => i.id === id);
-        const edicao = edicoesItens[id] || {};
-        const { error } = await supabase
-          .from("itens_coleta")
-          .update({
-            status_item: "ENTREGUE",
-            data_entrega: entregaInfo.dataEntrega,
-            motivo_saida: edicao.motivo || itemOriginal.motivo_saida,
-            valor_reforma: edicao.valor ?? itemOriginal.valor_reforma,
-            sulco: edicao.sulco ?? itemOriginal.sulco,
-            destino_pneu: entregaInfo.garagemDestino,
-          })
-          .eq("id", id);
-        if (error) throw error;
-      }
-      alert("Sucesso!");
-      buscarPendentes();
+      const linhas = selecionados.map(id => ({
+        id, motivo: edicoesItens[id]?.motivo, valor: edicoesItens[id]?.valor, sulco: edicoesItens[id]?.sulco,
+      }));
+      await obter(supabase.rpc("receber_coleta_frota", {
+        p_linhas: linhas, p_data: entregaInfo.dataEntrega, p_destino: entregaInfo.garagemDestino,
+      }));
+      setFeedback({ mensagem: "Retorno registrado." });
       setSelecionados([]);
-    } catch (err) {
-      alert(err.message);
+      setEdicoesItens({});
+      await buscarPendentes();
+    } catch (error) {
+      setFeedback({ erro: aviso(error) });
     } finally {
       setLoading(false);
     }
@@ -161,7 +150,7 @@ function AtualizarColeta() {
             </select>
             <button
               onClick={confirmarEntrega}
-              disabled={loading || !selecionados.length}
+              disabled={!operador || loading || !selecionados.length}
               className="bg-blue-600 hover:bg-blue-700 disabled:bg-slate-300 text-white font-black px-6 py-2.5 rounded-xl flex items-center gap-2 uppercase text-xs transition-all shadow-lg shadow-blue-500/20"
             >
               {loading ? (
@@ -174,6 +163,9 @@ function AtualizarColeta() {
           </div>
         </div>
 
+        {feedback && <p className={feedback.erro ? "fleet-error" : "fleet-panel"} role={feedback.erro ? "alert" : "status"}>
+          {feedback.erro || feedback.mensagem}
+        </p>}
         {/* Busca */}
         <div className="mb-6 relative group">
           <Search
@@ -218,7 +210,7 @@ function AtualizarColeta() {
                   >
                     <td
                       className="px-6 py-4 text-center cursor-pointer"
-                      onClick={() => toggleSelecao(item)}
+                      onClick={() => operador && toggleSelecao(item)}
                     >
                       {isSelected ? (
                         <div className="bg-blue-600 rounded-lg p-1 inline-block">

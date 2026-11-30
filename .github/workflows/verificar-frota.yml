@@ -41,4 +41,9 @@ jobs:
             -f tests/sucateamento.sql \
             -f supabase/migrations/202611300003_financeiro.sql \
             -f supabase/migrations/202611300004_importacoes.sql \
-            -f tests/financeiro-importacoes.sql
+            -f tests/financeiro-importacoes.sql \
+            -f supabase/migrations/202611300005_consolidacao.sql \
+            -f tests/consolidacao.sql \
+            -f tests/calibragem-volume.sql
+      - name: Testar retornos concorrentes
+        run: PGHOST=127.0.0.1 PGUSER=postgres bash tests/concorrencia.sh

@@ -78,3 +78,8 @@
   .report-print { display:table; white-space:normal; }
   .report-print tr { break-inside:avoid; }
 }
+
+.fleet-skip-link { position: fixed; z-index: 60; top: .5rem; left: .5rem; transform: translateY(-200%); background: white; padding: .75rem; }
+.fleet-skip-link:focus { transform: none; }
+.fleet-shell :is(a, button, input, select, summary):focus-visible { outline: 2px solid #2563eb; outline-offset: 3px; }
+@media (prefers-reduced-motion: reduce) { .fleet-sidebar { transition: none; } }

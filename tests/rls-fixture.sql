@@ -49,7 +49,7 @@ create table public.itens_coleta (
   id uuid primary key default gen_random_uuid(),
   id_coleta uuid references public.coletas(id) on delete cascade,
   numero_fogo text, medida text, marca text, modelo text, desenho text, dot text,
-  vida text, valor_reforma numeric, motivo_saida text,
+  vida text, valor_reforma numeric, motivo_saida text, data_entrega date, sulco text, destino_pneu text,
   status_item text check (status_item in ('NA REFORMADORA','ENTREGUE','RECUSADO'))
 );
 create table public.frota_registros (
@@ -70,3 +70,5 @@ create function public.contar_total_pneus() returns bigint language sql as $$ se
 create function public.mover_pneu_para_estoque(text,text) returns int language sql as $$ select 1 $$;
 
 alter table public.carros add column garagem_nome text;
+alter table public.carros add column status text;
+alter table public.calibragem add column id_carro uuid, add column data_calibragem date;

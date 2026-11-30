@@ -118,11 +118,11 @@ export default function AppRoutes({ operador }) {
           />
           <Route
             path="atualizar"
-            element={<AtualizarColeta />}
+            element={<AtualizarColeta operador={operador} />}
           />
           <Route
             path="consultar"
-            element={<ColetasFeitas />}
+            element={<ColetasFeitas operador={operador} />}
           />
           <Route
             path="dados-importantes"

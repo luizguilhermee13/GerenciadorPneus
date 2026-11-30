@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { todas } from "../../services/dadosFrota";
 import { supabase } from "../../services/supabaseClient";
 import {
   ChevronDown,
@@ -11,7 +12,7 @@ import {
   AlertCircle,
 } from "lucide-react";
 
-function ColetasFeitas() {
+function ColetasFeitas({ operador }) {
   const [coletas, setColetas] = useState([]);
   const [erroConsulta, setErroConsulta] = useState("");
   const [loading, setLoading] = useState(true);
@@ -27,14 +28,8 @@ function ColetasFeitas() {
     try {
       setLoading(true);
 
-      // O ajuste principal está aqui: itens_coleta!id_coleta(*)
-      // Isso força o join usando a sua Foreign Key específica.
-      const { data: coletasData, error: coletasError } = await supabase
-        .from("coletas")
-        .select("*, itens_coleta!id_coleta(*)")
-        .order("data_envio", { ascending: false });
-
-      if (coletasError) throw coletasError;
+      const coletasData = await todas("coletas", "*,itens_coleta!id_coleta(*)");
+      coletasData.sort((a,b)=>String(b.data_envio ?? "").localeCompare(String(a.data_envio ?? "")));
 
       const formatadas = coletasData.map((c) => {
         // Garantindo que usamos a propriedade correta retornada pelo join
@@ -62,6 +57,7 @@ function ColetasFeitas() {
   };
 
   const salvarEdicao = async (itemId, campo, novoValor) => {
+    if (!operador) return;
     try {
       const { error } = await supabase
         .from("itens_coleta")
@@ -275,9 +271,9 @@ function ColetasFeitas() {
                                   />
                                 ) : (
                                   <div
-                                    className="flex items-center gap-1 group cursor-pointer"
+                                    className={"flex items-center gap-1 group" + (operador ? " cursor-pointer" : "")}
                                     onClick={() =>
-                                      setEditandoItem({
+                                      operador && setEditandoItem({
                                         id: item.id,
                                         campo: "numero_fogo",
                                       })
@@ -322,9 +318,9 @@ function ColetasFeitas() {
                                   />
                                 ) : (
                                   <div
-                                    className="flex items-center gap-1 group cursor-pointer"
+                                    className={"flex items-center gap-1 group" + (operador ? " cursor-pointer" : "")}
                                     onClick={() =>
-                                      setEditandoItem({
+                                      operador && setEditandoItem({
                                         id: item.id,
                                         campo: "dot",
                                       })

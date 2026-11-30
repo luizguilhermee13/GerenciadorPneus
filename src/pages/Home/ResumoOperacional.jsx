@@ -2,53 +2,20 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { supabase } from "../../services/supabaseClient";
 
-const dataBrasilia = new Intl.DateTimeFormat("sv-SE", { dateStyle: "short", timeZone: "America/Sao_Paulo" });
 const numero = new Intl.NumberFormat("pt-BR");
 
-async function listar(tabela, colunas, signal, filtro = q => q) {
-  const resultado = [];
-  let ultimo;
-  for (;;) {
-    let consulta = filtro(supabase.from(tabela).select(colunas)).order("id").limit(500);
-    if (ultimo) consulta = consulta.gt("id", ultimo);
-    const { data, error } = await consulta.abortSignal(signal);
-    if (error) throw error;
-    if (!data.length) return resultado;
-    resultado.push(...data);
-    ultimo = data.at(-1).id;
-  }
-}
-
-async function calibragem(signal) {
-  const [carros, registros, eventos] = await Promise.all([
-    listar("carros", "id", signal, q => q.eq("status", "ATIVO")),
-    listar("calibragem", "id,id_carro,data_calibragem", signal),
-    listar("pneu_eventos", "id,carro_id,ocorrido_em", signal, q => q.eq("tipo", "calibragem"))
-      .catch(error => {
-        if (["42P01", "PGRST205"].includes(error.code)) return [];
-        throw error;
-      }),
-  ]);
-  const hoje = Date.parse(dataBrasilia.format(new Date()));
-  const ultima = new Map();
-  for (const { id_carro, data_calibragem } of [...registros, ...eventos.map(e => ({ id_carro: e.carro_id, data_calibragem: dataBrasilia.format(new Date(e.ocorrido_em)) }))]) {
-    const data = Date.parse(data_calibragem ?? "");
-    if (Number.isFinite(data) && data <= hoje && data > (ultima.get(id_carro) ?? -Infinity))
-      ultima.set(id_carro, data);
-  }
-  const grupos = [
-    { nome: "Até 15 dias", total: 0 },
-    { nome: "16 a 30 dias", total: 0 },
-    { nome: "Mais de 30 dias", total: 0 },
-    { nome: "Sem registro válido", total: 0 },
-  ];
-  for (const { id } of carros) {
-    const data = ultima.get(id);
-    const dias = (hoje - data) / 86_400_000;
-    const grupo = data === undefined ? 3 : dias <= 15 ? 0 : dias <= 30 ? 1 : 2;
-    grupos[grupo].total++;
-  }
-  return { total: carros.length, grupos };
+async function calibragem() {
+  const { data, error } = await supabase.rpc("resumo_calibragem_frota");
+  if (error) throw error;
+  return {
+    total: data.total,
+    grupos: [
+      { nome: "Até 15 dias", total: data.ate15 },
+      { nome: "16 a 30 dias", total: data.ate30 },
+      { nome: "Mais de 30 dias", total: data.acima30 },
+      { nome: "Sem registro válido", total: data.sem_registro },
+    ],
+  };
 }
 
 async function leituras(signal) {
@@ -65,7 +32,7 @@ async function leituras(signal) {
 
 function falha(error) {
   if (["42501", "PGRST301"].includes(error?.code)) return "Seu perfil não tem permissão para consultar estes dados.";
-  if (["42P01", "PGRST205"].includes(error?.code)) return "Disponível após a migração de conferências.";
+  if (["42P01", "PGRST202", "PGRST205"].includes(error?.code)) return "Disponível após a migração correspondente em homologação.";
   if (/fetch|network/i.test(error?.message ?? "")) return "Falha de conexão com o Supabase.";
   return "Não foi possível consultar estes dados.";
 }
@@ -74,7 +41,7 @@ export default function ResumoOperacional({ revisao }) {
   const [dados, setDados] = useState(null);
   useEffect(() => {
     const controller = new AbortController();
-    Promise.allSettled([calibragem(controller.signal), leituras(controller.signal)]).then(([cal, leit]) => {
+    Promise.allSettled([calibragem(), leituras(controller.signal)]).then(([cal, leit]) => {
       if (!controller.signal.aborted) setDados({ cal, leit });
     });
     return () => controller.abort();

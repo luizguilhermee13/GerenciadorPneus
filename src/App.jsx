@@ -1,8 +1,8 @@
 import { BrowserRouter, NavLink, useLocation } from "react-router-dom";
-import { createElement, lazy, Suspense, useEffect, useState } from "react";
+import { createElement, lazy, Suspense, useEffect, useRef, useState } from "react";
 import { LayoutDashboard, CircleDot, Truck, ArrowLeftRight, Boxes, Wrench, Gauge, Menu, X, Settings, Timer, Receipt, FileUp, Table2 } from "lucide-react";
 import Login from "./pages/Auth/Login";
-import { supabase } from "./services/supabaseClient";
+import { erroConfigSupabase, supabase } from "./services/supabaseClient";
 import "./App.css";
 
 const preview = import.meta.env.VITE_ESTOQUE_PREVIEW;
@@ -35,10 +35,24 @@ const menu = secoes.flatMap(([, itens]) => itens);
 function Layout({ operador, sair, saindo, erro }) {
   const { pathname } = useLocation();
   const [aberto, setAberto] = useState(false);
+  const botaoMenu = useRef(null);
+  const sidebar = useRef(null);
+  useEffect(() => {
+    if (!aberto) return;
+    sidebar.current?.querySelector("nav a[aria-current='page'], nav a")?.focus();
+    function fechar(event) {
+      if (event.key !== "Escape") return;
+      setAberto(false);
+      botaoMenu.current?.focus();
+    }
+    window.addEventListener("keydown", fechar);
+    return () => window.removeEventListener("keydown", fechar);
+  }, [aberto]);
   const atual = menu.find(([url]) => url === "/" ? pathname === "/" : pathname === url || pathname.startsWith(url + "/"));
   return (
     <div className="fleet-shell">
-      <aside className={"fleet-sidebar" + (aberto ? " fleet-sidebar-open" : "")} id="fleet-menu">
+      <a href="#conteudo" className="fleet-skip-link">Ir para o conteúdo</a>
+      <aside className={"fleet-sidebar" + (aberto ? " fleet-sidebar-open" : "")} id="fleet-menu" ref={sidebar}>
         <NavLink to="/" className="fleet-brand" onClick={() => setAberto(false)}>
           <span className="fleet-brand-icon"><Truck size={25} /></span>
           <span>Departamento de Pneus<small>Gestão e Qualidade</small></span>
@@ -57,7 +71,7 @@ function Layout({ operador, sair, saindo, erro }) {
       {aberto && <button type="button" className="fleet-backdrop" aria-label="Fechar menu" onClick={() => setAberto(false)} />}
       <div className="fleet-body">
         <header className="fleet-header">
-          <button type="button" className="fleet-toggle" aria-label={aberto ? "Fechar menu" : "Abrir menu"} aria-expanded={aberto} aria-controls="fleet-menu" onClick={() => setAberto(v => !v)}>{aberto ? <X /> : <Menu />}</button>
+          <button type="button" ref={botaoMenu} className="fleet-toggle" aria-label={aberto ? "Fechar menu" : "Abrir menu"} aria-expanded={aberto} aria-controls="fleet-menu" onClick={() => setAberto(v => !v)}>{aberto ? <X /> : <Menu />}</button>
           <div><strong>{atual?.[1] || "Gerenciador de Pneus"}</strong><small>{pathname === "/" ? "Visão geral da frota" : "Gestão operacional"}</small></div>
           <button className="fleet-secondary fleet-signout" disabled={saindo} onClick={sair}>Sair</button>
         </header>
@@ -80,6 +94,7 @@ export default function App() {
   const [erro, setErro] = useState("");
 
   useEffect(() => {
+    if (!supabase) return;
     const { data: { subscription } } = supabase.auth.onAuthStateChange(
       (_evento, session) => setSessao(session),
     );
@@ -99,6 +114,7 @@ export default function App() {
     }
   }
 
+  if (erroConfigSupabase) return <main className="fleet-signin"><p role="alert" className="fleet-error">{erroConfigSupabase}</p></main>;
   if (sessao === undefined) return <p className="fleet-signin" role="status">Verificando sessão…</p>;
   if (!sessao && preview) return <main className="fleet-signin">
     <section className="fleet-panel fleet-signin-form">

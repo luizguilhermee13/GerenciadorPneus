@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
+import { exportar as exportarArquivo } from "../../services/dadosFrota";
 import { supabase } from "../../services/supabaseClient";
 
 const campos = { posicao: "Posição", localizacao: "Localização", vida: "Vida", status_pneu: "Situação" };
@@ -14,11 +15,6 @@ function mensagem(error) {
 }
 
 function exportar(conferencia) {
-  const delimitar = (value) => {
-    let texto = String(value ?? "");
-    if (/^[\s]*[=+\-@]/.test(texto) && typeof value !== "number") texto = "'" + texto;
-    return '"' + texto.replaceAll('"', '""') + '"';
-  };
   const dados = [
     ["Data", "Garagem", "Localização", "Medida", "Categoria", "Sistema", "Físico", "Diferença", "Justificativa", "Observação"],
     ...conferencia.linhas.map(l => [
@@ -26,12 +22,7 @@ function exportar(conferencia) {
       l.categoria, l.sistema, l.fisico, l.fisico - l.sistema, l.justificativa, conferencia.observacao,
     ]),
   ];
-  const url = URL.createObjectURL(new Blob(["\ufeff", dados.map(l => l.map(delimitar).join(";")).join("\r\n")], { type: "text/csv;charset=utf-8" }));
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = "conferencia-" + conferencia.id + ".csv";
-  link.click();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  return exportarArquivo("conferencia-" + conferencia.id, "csv", dados);
 }
 
 function Regras({ tipo, registros, atualizar }) {

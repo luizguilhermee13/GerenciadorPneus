@@ -28,3 +28,12 @@ test("valores monetários arredondam por item e texto perigoso é neutralizado",
   assert.equal(textoSeguro(-4),-4);
   assert.equal(textoSeguro("0004"),"0004");
 });
+
+test("a evolução da reformadora conta cada item no dia ou mês correspondente", async () => {
+  const { calcularIndicadores } = await import("../src/pages/Reformadora/indicadores.js");
+  const envio = Array.from({ length: 6200 }, () => ({ coletas: { data_envio: "2026-11-30" } }));
+  const retorno = [{ data_entrega: "2026-11-05", valor_reforma: "10" }];
+  assert.equal(calcularIndicadores(envio, retorno, [], 11, 2026).dadosEvolucao[29].coletados, 6200);
+  const anual = calcularIndicadores(envio, retorno, [], 0, 2026).dadosEvolucao;
+  assert.deepEqual(anual[10], { name: "11", coletados: 6200, entregues: 1 });
+});

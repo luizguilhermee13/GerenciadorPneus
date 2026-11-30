@@ -118,11 +118,11 @@ function consulta(tabela) {
     update(registro) {
       return {
         async eq(campo, valor) {
-          if (!operador() || tabela !== "itens_coleta" || campo !== "id") return falha("Acesso de operador necessário.");
+          if (!operador() || tabela !== "itens_coleta" || campo !== "id"
+            || Object.keys(registro).some(k => !["dot","numero_fogo"].includes(k))) return falha("Acesso de operador necessário.");
           const item = tabelas.itens_coleta.find(i => i.id===valor);
-          if (!item || item.status_item!=="NA REFORMADORA" || registro.status_item!=="ENTREGUE") return falha("Retorno indisponível.","22023");
-          const {status_item,data_entrega,motivo_saida,valor_reforma,sulco,destino_pneu} = registro;
-          Object.assign(item,{status_item,data_entrega,motivo_saida,valor_reforma,sulco,destino_pneu});
+          if (!item || (item.pneu_uid && "numero_fogo" in registro)) return falha("Identidade vinculada.","22023");
+          Object.assign(item,registro);
           return responder(null);
         },
       };
@@ -336,6 +336,7 @@ function importar({p_tipo:tipo,p_arquivo:arquivo,p_linhas:linhas}) {
   return responder(id);
 }
 
+export const erroConfigSupabase = "";
 export const supabase = {
   auth: {
     onAuthStateChange(listener) {
@@ -356,6 +357,35 @@ export const supabase = {
   from: consulta,
   async rpc(nome, args) {
     if (!sessao) return falha("Entre na demonstração.");
+    if (nome === "receber_coleta_frota") {
+      if (!operador()) return falha("Acesso de operador necessário.");
+      const linhas = args.p_linhas;
+      const itens = linhas.map(l => tabelas.itens_coleta.find(i => i.id===l.id));
+      if (!linhas.length || new Set(linhas.map(l=>l.id)).size!==linhas.length
+        || itens.some(i=>!i || i.status_item!=="NA REFORMADORA" || i.coletas?.data_envio>args.p_data)
+        || args.p_data>hoje()) return falha("Um item não está pendente ou a data não é válida.","22023");
+      itens.forEach((item,i)=>Object.assign(item,{
+        status_item:"ENTREGUE",data_entrega:args.p_data,destino_pneu:args.p_destino,
+        motivo_saida:linhas[i].motivo||item.motivo_saida,valor_reforma:linhas[i].valor??item.valor_reforma,
+        sulco:linhas[i].sulco??item.sulco, recebido_por:"Operador demo",
+      }));
+      return responder(itens.length);
+    }
+    if (nome === "resumo_calibragem_frota") {
+      const result = { total:0, ate15:0, ate30:0, acima30:0, sem_registro:0 };
+      const agora = Date.parse(hoje());
+      for (const c of tabelas.carros.filter(c=>c.status==="ATIVO")) {
+        const dias = [
+          ...tabelas.calibragem.filter(l=>l.id_carro===c.id).map(l=>l.data_calibragem),
+          ...tabelas.pneu_eventos.filter(e=>e.tipo==="calibragem"&&e.carro_id===c.id)
+            .map(e=>new Intl.DateTimeFormat("sv-SE",{dateStyle:"short",timeZone:"America/Sao_Paulo"}).format(new Date(e.ocorrido_em))),
+        ].filter(d=>d<=hoje()).sort();
+        const idade = dias.length ? (agora-Date.parse(dias.at(-1)))/86400000 : null;
+        result.total++;
+        result[idade===null?"sem_registro":idade<=15?"ate15":idade<=30?"ate30":"acima30"]++;
+      }
+      return responder(result);
+    }
     if (nome === "registrar_nota_pneu") return nota(args);
     if (nome === "importar_lote_frota") return importar(args);
     if (nome === "pagar_parcela_pneu") {
