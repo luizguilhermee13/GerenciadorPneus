@@ -50,6 +50,7 @@
 |---|---|
 | Crítica | Confirmar a exposição anônima no catálogo vigente, ensaiar e autorizar a contenção. A evidência anterior não prova o estado de hoje. |
 | Alta | Montar homologação separada, validar permissões reais de tabelas/views/RPC, integrações legadas, backup/reversão e atualizar variáveis da Vercel antes da mudança. |
+| Alta | Inventariar os consumidores de INSERT direto em coletas/itens e os campos editáveis do cadastro. Confirmar se podem ser movidos a RPCs e grants restritos por coluna. |
 | Alta | Aprovar segregação por empresa/garagem e quais pessoas podem ver finanças, autorizar baixa e administrar perfis. A Etapa 5 mantém a política existente. |
 | Alta | Resolver classificação de frota operante, CORE disponível, custeio por intervalo de quilometragem e vínculos legados ambíguos com fatos verificáveis. |
 | Média | Separar visualizações maiores remanescentes (painel da reformadora, envio, inventário) em seções nas próximas revisões. A padronização compartilhada não reescreve telas antigas. |

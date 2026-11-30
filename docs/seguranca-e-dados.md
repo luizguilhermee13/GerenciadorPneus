@@ -61,9 +61,14 @@ qualificam tabelas. A suíte verifica que os objetos auditados da fixture e suas
 funções privilegiadas ficam sem execução/leituras anônimas. O retorno usa locks
 ordenados, exige item pendente e registra o autor, e o índice novo bloqueia
 coleta aberta duplicada para pneus já identificados. O banco continua sendo a
-autoridade para chamadas fora da interface. Código legado fora dos objetos
-auditados, funções de integrações, RLS real e grants herdados ainda exigem uma
-nova auditoria em homologação.
+autoridade para chamadas fora da interface. O envio pelo frontend passa pela RPC, mas o envio legado ainda depende de
+grants diretos de INSERT para o operador em coletas/itens. Esses grants
+permitem criar itens sem vínculo e, portanto, exigem inventário das integrações
+antes de migrar para acesso exclusivo por RPC. O cadastro legado de pneus
+também tem campos editáveis por operador; o gatilho protege a posição de
+montagens confirmadas, mas não substitui um modelo de permissões por campo.
+Código fora dos objetos auditados, funções de integrações, RLS real e grants
+herdados ainda exigem nova auditoria em homologação.
 
 A chave publicável ou `anon` é a única credencial Supabase aceita pela
 configuração Vite. Retirar `.env` da versão atual não limpa commits anteriores.
