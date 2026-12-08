@@ -19,3 +19,7 @@ O teste `tests/leitura-frota-escopos.sql` usa dados fictícios, verifica os aces
 - O mapeamento é uma atribuição administrativa de escopo, não uma prova de localização física. Transferência de pneu/veículo exige transação autorizada que atualize cadastro e mapeamento e preserve o histórico. Não permitir gravações reais antes disso.
 - Próximos incrementos: leitura das montagens e classificações com consistência do par; política de histórico vinculada ao escopo no instante do evento; coletas mistas; estoque; finanças; importação; reescrita de RPCs e aprovações. Avaliar cada caminho de acesso antes de reabrir grants.
 - O provisionamento administrativo, a revogação completa em sessões já abertas e a homologação do sistema real continuam pendentes.
+
+## Terceiro incremento
+
+Veja [montagens, CORE e históricos de operação](etapa-6-leitura-operacao.md). O ensaio acrescenta a leitura por escopo das tabelas da Etapa 2 e o resumo invoker, sem habilitar operações de escrita.

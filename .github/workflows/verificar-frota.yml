@@ -52,3 +52,5 @@ jobs:
         run: psql -X -h 127.0.0.1 -U postgres -v ON_ERROR_STOP=1 -f tests/escopos.sql
       - name: Ensaiar leitura segregada de pneus e veículos (Etapa 6.2)
         run: psql -X -h 127.0.0.1 -U postgres -v ON_ERROR_STOP=1 -f tests/leitura-frota-escopos.sql
+      - name: Ensaiar leitura segregada de montagens e eventos (Etapa 6.2)
+        run: psql -X -h 127.0.0.1 -U postgres -v ON_ERROR_STOP=1 -f tests/leitura-operacao-escopos.sql
