@@ -11,3 +11,7 @@ A função privada nota_visivel é SECURITY DEFINER para verificar todo o docume
 O teste usa rollback, dados fictícios, empresas 027/27 com mesmo ID e nome de garagem, documentos completos/incompletos, fornecedor e categoria indevidos, coleta válida/mista, totais, perfis, múltiplos vínculos e revogação. Lançamento, pagamento, cadastros e importações continuam fechados. Não altera frontend, migrations vigentes nem banco real.
 
 Pendências: provisionamento auditado, documentos compartilhados, custos por pneu, relatórios, exportações, escrita e aprovação de pagamentos, integração de frontend e homologação Auth/PostgREST real. Referência: https://supabase.com/docs/guides/database/postgres/row-level-security
+
+## Sétimo incremento
+
+Veja [importações e relatórios segregados](etapa-6-leitura-relatorios.md). Inclui histórico de lotes confirmados e quatro consultas paginadas por par, sem ativação da interface.
