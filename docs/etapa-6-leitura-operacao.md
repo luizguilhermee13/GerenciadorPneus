@@ -21,3 +21,7 @@ O cadastro explícito de escopos históricos é responsabilidade de uma futura o
 As tabelas legadas de movimentações e calibragem não foram reabertas. Estoque, inventário, coletas, sucateamento, finanças e importações seguem pendentes. O banco real, a interface e as migrações vigentes não mudaram. Validação pelo CI não equivale a homologação de Supabase Auth, PostgREST e dados reais.
 
 Referência: https://supabase.com/docs/guides/database/postgres/row-level-security
+
+## Quarto incremento
+
+Veja [leitura de estoque e conferências físicas](etapa-6-leitura-estoque.md). O ensaio usa o par confirmado na consulta de saldo e no histórico, com configurações explicitamente vinculadas. Mantém a escrita fechada.
