@@ -86,7 +86,7 @@ export default function AppRoutes({ operador }) {
           <Route path="na-reforma" element={<Navigate to="/reformadora/atualizar" replace />} />
           <Route
             index
-            element={<PneusHome />}
+            element={<PneusHome operador={operador} />}
           />
           <Route
             path="busca"
@@ -94,11 +94,11 @@ export default function AppRoutes({ operador }) {
           />
           <Route
             path="inventario"
-            element={<InventarioPneus />}
+            element={<InventarioPneus operador={operador} />}
           />
           <Route
             path="remover"
-            element={<PneusARemover />}
+            element={<PneusARemover operador={operador} />}
           />
           <Route
             path="editar/:empresa/:fogo"
@@ -110,7 +110,7 @@ export default function AppRoutes({ operador }) {
         <Route path="/reformadora">
           <Route
             index
-            element={<ReformadoraHome />}
+            element={<ReformadoraHome operador={operador} />}
           />
           <Route
             path="enviar"

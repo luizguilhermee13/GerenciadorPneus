@@ -2,7 +2,7 @@ import React, { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "../../services/supabaseClient";
 
-export default function PneusHome() {
+export default function PneusHome({ operador = false }) {
   const navigate = useNavigate();
   const [resumo, setResumo] = useState({
     total: 0,
@@ -79,7 +79,7 @@ export default function PneusHome() {
 
       {/* Grid ajustada para 5 colunas no desktop */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-6 mb-10">
-        {cards.map((card, index) => (
+        {cards.filter(card => operador || card.path !== "/pneus/cadastro").map((card, index) => (
           <div
             key={index}
             onClick={() => navigate(card.path)}
@@ -88,7 +88,7 @@ export default function PneusHome() {
             <span className="text-4xl mb-3">{card.icon}</span>
             <h3 className="font-bold text-lg">{card.title}</h3>
             <p className="text-[10px] text-gray-400 mt-2 uppercase font-semibold">
-              Clique para gerenciar
+              {operador ? "Clique para gerenciar" : "Clique para consultar"}
             </p>
           </div>
         ))}

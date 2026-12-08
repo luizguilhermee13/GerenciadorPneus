@@ -12,7 +12,7 @@ import {
   Loader2,
 } from "lucide-react";
 
-function ReformadoraHome() {
+function ReformadoraHome({ operador = false }) {
   const navigate = useNavigate();
   const [resumo, setResumo] = useState({ naRef: 0, entregues: 0 });
   const [erroConsulta, setErroConsulta] = useState("");
@@ -64,7 +64,7 @@ function ReformadoraHome() {
     },
     {
       label: "Atualizar Coleta",
-      sub: "Dar baixas e status",
+      sub: operador ? "Dar baixas e status" : "Consultar situação das coletas",
       path: "/reformadora/atualizar",
       cor: "bg-orange-500",
       icone: <RefreshCw size={35} />,
@@ -157,7 +157,7 @@ function ReformadoraHome() {
 
         {/* GRID DE CARDS DE MENU */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-10">
-          {menus.map((item, index) => (
+          {menus.filter(item => operador || item.path !== "/reformadora/enviar").map((item, index) => (
             <button
               key={index}
               onClick={() => navigate(item.path)}
