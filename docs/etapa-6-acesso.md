@@ -28,3 +28,7 @@ A consulta administrativa `docs/auditoria-permissoes.sql` continua em transaçã
 6. Só então ativar os cinco perfis na interface e no ambiente real, após aprovar as regras. A migração de acesso atual não é modificada neste incremento.
 
 Não houve alteração de esquema, migração ou usuário real. As etapas 6.2 em diante permanecem pendentes. O workflow do PR executará os testes unitários novos, os builds real e demonstrativo e a suíte SQL existente.
+
+## Incremento da Etapa 6.2
+
+Veja [catálogo de escopos](etapa-6-escopos.md) para o candidato SQL e o ensaio de isolamento no PostgreSQL descartável. Ainda não altera a autorização dos módulos nem as migrações existentes.
