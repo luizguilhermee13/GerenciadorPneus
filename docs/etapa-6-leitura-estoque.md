@@ -14,3 +14,7 @@ Candidato de homologação, não é migração pronta para produção. Depende d
 tests/leitura-estoque-escopos.sql usa o PostgreSQL descartável do CI e rollback. Cobre códigos 027/27, mesmo ID de garagem com empresas diferentes, nomes de garagem idênticos, múltiplos vínculos, regras exclusivas, precedência de status, reforma acima de R4, medida/localização, pneu sem mapa, estoque vazio, histórico misto, tentativa de escrita e revogação. Não utiliza credenciais reais nem acessa Supabase de produção.
 
 Antes de deploy, verificar permissões e configuração da Data API na homologação e testar Auth/PostgREST, performance e consistência dos dados. Referência de RLS: https://supabase.com/docs/guides/database/postgres/row-level-security
+
+## Quinto incremento
+
+Veja [leitura da reformadora e sucateamento](etapa-6-leitura-reformadora.md). Mantém fechadas as coletas mistas ou sem confirmação e não libera gravações.
