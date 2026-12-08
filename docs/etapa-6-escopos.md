@@ -27,3 +27,7 @@ O candidato fica em `supabase/propostas/etapa-6-escopos.sql`, **fora de migratio
 Não preencher vínculos automaticamente a partir de nomes ou de dados ambíguos. Antes de ativar, mapear os objetos e consumidores reais, revisar todas as RPCs SECURITY DEFINER (que podem ignorar RLS), permissões diretas, triggers, views e transferências entre escopos. Validar leitura e escrita por origem e destino, controle financeiro, isolamento de agregados, migração de usuários e revogação. Não alterar somente as políticas de SELECT: isso não protege a superfície de gravação.
 
 A escolha de um perfil por par é uma proposta técnica para revisão. Combinações de funções dentro de um mesmo par, acesso administrativo global e acesso a registros históricos sem vínculo ainda precisam de regra explícita. A Etapa 6.2 não está concluída até integrar todas as tabelas/RPCs, ensaiar em homologação e validar a migração. Não há alteração de banco real neste incremento.
+
+## Segundo incremento
+
+Veja [ensaio de leitura segregada da frota](etapa-6-leitura-frota.md). A integração inicial utiliza as tabelas de pneus e veículos do schema descartável, com mapeamento explícito e bloqueio de superfícies ainda não segregadas. Não ativar esse ensaio em produção.

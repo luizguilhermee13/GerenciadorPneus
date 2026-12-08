@@ -50,3 +50,5 @@ jobs:
         run: PGHOST=127.0.0.1 PGUSER=postgres bash tests/concorrencia.sh
       - name: Validar catálogo e isolamento de escopos (Etapa 6.2)
         run: psql -X -h 127.0.0.1 -U postgres -v ON_ERROR_STOP=1 -f tests/escopos.sql
+      - name: Ensaiar leitura segregada de pneus e veículos (Etapa 6.2)
+        run: psql -X -h 127.0.0.1 -U postgres -v ON_ERROR_STOP=1 -f tests/leitura-frota-escopos.sql
