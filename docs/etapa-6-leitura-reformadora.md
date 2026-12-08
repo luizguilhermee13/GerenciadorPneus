@@ -22,3 +22,7 @@ Candidato de homologação (não aplicar em produção), após as quatro propost
 `tests/leitura-reformadora-escopos.sql` usa dados fictícios em PostgreSQL descartável e rollback. Cobre identidades 027/27, coleta mista, retorno cruzado, fornecedor desconhecido, registro legado, coleta vazia, escopo ausente, múltiplos vínculos, preços e fotos restritos, resumo, metadados legados e revogação. A fixture não valida PostgREST real, Storage, performance com volume real ou conteúdo cadastral real.
 
 A interface atual e as migrations existentes não mudam. Financeiro, importações, histórico legado, gravações e homologação integrada ainda pendentes. Referência: https://supabase.com/docs/guides/database/postgres/row-level-security
+
+## Sexto incremento
+
+Veja [leitura financeira segregada](etapa-6-leitura-financeiro.md). Notas, itens, parcelas e catálogos são restritos ao perfil financeiro no par confirmado, sem reabrir escrita.

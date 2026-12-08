@@ -58,3 +58,5 @@ jobs:
         run: psql -X -h 127.0.0.1 -U postgres -v ON_ERROR_STOP=1 -f tests/leitura-estoque-escopos.sql
       - name: Ensaiar leitura segregada de reformadora e sucateamento (Etapa 6.2)
         run: psql -X -h 127.0.0.1 -U postgres -v ON_ERROR_STOP=1 -f tests/leitura-reformadora-escopos.sql
+      - name: Ensaiar leitura segregada do financeiro (Etapa 6.2)
+        run: psql -X -h 127.0.0.1 -U postgres -v ON_ERROR_STOP=1 -f tests/leitura-financeiro-escopos.sql
