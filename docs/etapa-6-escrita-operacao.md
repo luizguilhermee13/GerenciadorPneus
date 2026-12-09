@@ -7,3 +7,7 @@ A RPC pública registrar_operacao_pneu_escopo é SECURITY INVOKER e chama um nú
 Bloqueios de linha protegem vínculo, escopo, mapeamentos e pneu durante a transação; evento e mapa histórico são gravados juntos. A restrição de posição única e triggers vigentes permanecem. O teste cobre sucesso das cinco operações, negação por perfil/empresa/garagem, vínculo múltiplo, montagem cruzada, registro sem mapa, destino indevido, tentativa de bypass pela função privada, falha de evento com rollback e revogação. Não realiza teste concorrente específico deste candidato ainda; futuros fluxos de transferência, envio e aprovação devem adotar a mesma ordem de bloqueios, testar concorrência e erros de retry.
 
 Antes de ativar: revisar proprietário e grants do núcleo, confirmar schemas expostos, executar advisors e testes Auth/PostgREST em homologação; validar campos reais e nomes cadastrais, regras de coleta/baixa e snapshots. O frontend e as migrations vigentes seguem intactos. Coletas/retornos, conferências, ajustes, sucatas, financeiro, importações, administração, auditoria e aprovações continuam pendentes de escrita segregada. Nenhuma alteração em produção.
+
+## Conferências de estoque
+
+Veja [escrita segregada de conferências](etapa-6-escrita-estoque.md), com validação do saldo, snapshot e vínculo histórico atômico. Ajustes de estoque permanecem fechados.
