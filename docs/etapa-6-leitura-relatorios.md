@@ -13,3 +13,7 @@ A central de relatórios atual (src/services/relatorios.js) filtra parte dos res
 
 ## Teste
 tests/leitura-relatorios-escopos.sql usa rollback e dados fictícios. Cobre histórico de lotes por perfil e tipo, assinatura restrita, ausência de mapa, tipo adulterado, dois códigos de empresa no mesmo ID de garagem, múltiplos vínculos, datas, paginação, histórico anterior a transferência, custos e parcelas, revogação e bloqueio de grants/RPCs. Não substitui homologação Auth/PostgREST e revisão de performance. Referência: https://supabase.com/docs/guides/database/postgres/row-level-security
+
+## Oitavo incremento
+
+Veja [históricos legados e limite de homologação](etapa-6-leitura-legados.md). O ensaio preserva o isolamento dos IDs e das colunas conhecidas; ainda não libera o conteúdo integral dos relatórios legados.
