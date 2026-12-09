@@ -60,3 +60,34 @@ export async function consultarEscopo(cliente, chave, modulo, offset = 0) {
   }
   return data;
 }
+
+export const perfisEditaveis = Object.freeze(["supervisor", "operador", "financeiro", "consulta"]);
+export function podeEditarVinculo(usuarioAtual, alvo) {
+  return typeof usuarioAtual === "string" && !!usuarioAtual && !!alvo
+    && alvo.usuario !== usuarioAtual && alvo.perfil !== "administrador"
+    && (alvo.habilitado === true || (alvo.ativo === true && perfisEditaveis.includes(alvo.perfil)));
+}
+export function validarAlteracaoVinculo({ id, usuario, perfil, ativo, revisao, motivo } = {}) {
+  if (typeof id !== "string" || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)
+    || typeof usuario !== "string" || !usuario || !perfisEditaveis.includes(perfil)
+    || typeof ativo !== "boolean" || !Number.isSafeInteger(revisao) || revisao < 0
+    || (revisao === 0 && !ativo) || typeof motivo !== "string" || !motivo.trim() || motivo.trim().length > 500)
+    throw Error("Informe perfil, status e motivo válidos.");
+  return { id, usuario, perfil, ativo, revisao, motivo: motivo.trim() };
+}
+
+// A RPC continua sendo a autoridade, inclusive para revisão, alvo e idempotência.
+export async function alterarVinculoEscopo(cliente, chave, pedido) {
+  const p = validarAlteracaoVinculo(pedido);
+  const vinculo = escopoSelecionado(await obterVinculos(cliente), chave);
+  if (!podeConsultar(vinculo, "acessos.alterar")) throw Error("Acesso não autorizado.");
+  const { data, error } = await cliente.rpc("alterar_vinculo_frota_escopo", {
+    p_id: p.id, p_empresa: vinculo.empresa, p_garagem_id: vinculo.garagem_id,
+    p_usuario: p.usuario, p_perfil: p.perfil, p_ativo: p.ativo, p_revisao: p.revisao, p_motivo: p.motivo,
+  });
+  if (error) throw Error(error.code === "22023"
+    ? "Alteração inválida ou vínculo desatualizado. Recarregue a lista."
+    : "Não foi possível confirmar a alteração autorizada.");
+  if (!Number.isSafeInteger(data) || data !== p.revisao + 1) throw Error("Resposta inesperada. Recarregue a lista.");
+  return data;
+}
