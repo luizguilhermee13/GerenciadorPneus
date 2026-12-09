@@ -59,6 +59,13 @@ begin
  select p.* into pneu from public.pneus p join frota_acesso.pneus_escopo m on m.pneu_uid=p.uid and m.empresa=p."Emp"
  where m.empresa=p_empresa and m.garagem_id=p_garagem_id and p."Nr Pneu"=p_fogo for update of p for share of m;
  if not found then raise exception 'Operação não autorizada.' using errcode='42501'; end if;
+ -- Confirmar identidade e autorização da ficha ANTES de checar configuração.
+ select * into ficha from public.pneu_sucatas where pneu_uid=pneu.uid for update;
+ if p_acao<>'analise' then
+  if ficha.id is null or not exists(select from frota_acesso.sucatas_escopo m
+    where m.sucata_id=ficha.id and m.empresa=p_empresa and m.garagem_id=p_garagem_id) then
+   raise exception 'Operação não autorizada.' using errcode='42501'; end if;
+ end if;
  select nome_legado into nome_garagem from frota_acesso.garagens_transferencia where empresa=p_empresa and garagem_id=p_garagem_id for share;
  if not found then raise exception 'Garagem não confirmada.' using errcode='22023'; end if;
  perform 1 from public.estoque_localizacoes l join frota_acesso.ajuste_locais m on m.nome=l.nome
@@ -73,7 +80,6 @@ begin
   or exists(select from public.itens_coleta i where i.status_item='NA REFORMADORA'
    and (i.pneu_uid=pneu.uid or (i.pneu_uid is null and i.numero_fogo=pneu."Nr Pneu" and (i.empresa_pneu is null or i.empresa_pneu=p_empresa)))) then
   raise exception 'Pneu indisponível para sucateamento.' using errcode='22023'; end if;
- select * into ficha from public.pneu_sucatas where pneu_uid=pneu.uid for update;
  if p_acao='analise' then
   if ficha.id is not null then raise exception 'Já existe ficha de sucata.' using errcode='22023'; end if;
   -- Não incluir totais de reformas históricos de outros pares.
@@ -83,9 +89,6 @@ begin
    btrim(p_observacao),auth.uid()) returning id into id_ficha;
   insert into frota_acesso.sucatas_escopo values(id_ficha,p_empresa,p_garagem_id);
  else
-  if ficha.id is null or not exists(select from frota_acesso.sucatas_escopo m
-    where m.sucata_id=ficha.id and m.empresa=p_empresa and m.garagem_id=p_garagem_id) then
-   raise exception 'Operação não autorizada.' using errcode='42501'; end if;
   id_ficha:=ficha.id;
   -- Fichas legadas não entram na transição sem reconciliação.
   select * into base from frota_acesso.sucatas_gravacoes a where a.sucata_id=ficha.id

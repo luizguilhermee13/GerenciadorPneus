@@ -67,6 +67,7 @@ end $$;
 set local request.jwt.claims='{"sub":"a6950000-0000-4000-8000-000000000003","app_metadata":{"frota_operador":true}}';
 do $$ begin
  begin perform public.registrar_sucata_pneu_escopo('a6950000-0000-4000-8000-000000000033','27',99501,'99501','aprovar','E6-A','Verificação física'); raise exception 'Supervisor de outra empresa aprovou'; exception when insufficient_privilege then null; end;
+ begin perform public.registrar_sucata_pneu_escopo('a6950000-0000-4000-8000-000000000033','027',99501,'99501','aprovar','E6-A','Verificação física'); raise exception 'Supervisor de outra empresa acessou escopo alheio'; exception when insufficient_privilege then null; end;
  if exists(select id from public.pneu_sucatas) then raise exception 'Ficha alheia exposta'; end if;
 end $$;
 reset role;
