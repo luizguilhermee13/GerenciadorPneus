@@ -7,3 +7,7 @@ Operador ativo solicita com motivo e conferência do par, divergência líquida 
 A divergência agregada é evidência contextual, não prova de identidade física ou de categoria: supervisor deve confirmar fisicamente o pneu. Esta proposta é conservadora e não corrige todas as divergências. Mudança de saldo exige nova conferência; não aplica lote automaticamente. Não habilitar locais de manutenção ou sucata como destino de ajuste. Provisionamento e versionamento do catálogo, tratamento de alterações que retornem ao estado anterior (ABA), reversão e trilha de auditoria global ainda pendentes.
 
 Núcleos SECURITY DEFINER privados verificam auth.uid e vínculo ativo; wrappers públicos invoker. Schema privado não exposto. Testes SQL com rollback cobrem criação, reenvio, escopo, perfis, duplicidade, saldo alterado, autoaprovação após mudança de perfil, aprovação/rejeição e revogação. Locks de escopo e pneu seguem protocolo anterior; teste concorrente multi-sessão e revisão de proprietários, advisors e Auth/PostgREST ainda necessários. Frontend e migrations vigentes preservados.
+
+## Transferências
+
+Veja [transferências segregadas](etapa-6-transferencias.md). Operação separada, com vínculo ativo nas duas garagens, histórico preservado e gravação atômica.
