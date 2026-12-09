@@ -90,3 +90,5 @@ jobs:
         run: psql -X -h 127.0.0.1 -U postgres -v ON_ERROR_STOP=1 -f tests/decisoes-sucata-escopos.sql
       - name: Ensaiar correções auditadas de medições (Etapa 6.5)
         run: psql -X -h 127.0.0.1 -U postgres -v ON_ERROR_STOP=1 -f tests/correcoes-medicao-escopos.sql
+      - name: Ensaiar estornos auditados de quitação (Etapa 6.5)
+        run: psql -X -h 127.0.0.1 -U postgres -v ON_ERROR_STOP=1 -f tests/estornos-financeiros-escopos.sql
