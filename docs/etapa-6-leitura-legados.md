@@ -9,3 +9,7 @@ O teste carrega todas as propostas anteriores na mesma transação, usa dados fi
 ## Limite de entrega
 
 Este PR contém as etapas 1–5 e candidatos de segurança da Etapa 6, ainda NÃO ativados. Não declarar a Etapa 6 finalizada apenas porque o CI passou. A implantação exige: confirmação do catálogo real em leitura autorizada, ambiente separado com Auth/PostgREST, política para coletas mistas, mapeamento histórico e configuração completa, segregação de todas as gravações e RPCs, gestão de usuários (6.3), auditoria (6.4), aprovação (6.5), frontend (6.6), homologação real (6.7). Nenhuma alteração em produção ou merge automático.
+
+## Escrita operacional
+
+Veja [primeiro ensaio de escrita operacional](etapa-6-escrita-operacao.md). A proposta registra eventos e escopos juntos e mantém as demais escritas fechadas.

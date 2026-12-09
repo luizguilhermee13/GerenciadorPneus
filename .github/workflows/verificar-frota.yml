@@ -64,3 +64,5 @@ jobs:
         run: psql -X -h 127.0.0.1 -U postgres -v ON_ERROR_STOP=1 -f tests/leitura-relatorios-escopos.sql
       - name: Ensaiar isolamento de históricos legados (Etapa 6.2)
         run: psql -X -h 127.0.0.1 -U postgres -v ON_ERROR_STOP=1 -f tests/leitura-legados-escopos.sql
+      - name: Ensaiar escrita segregada de operações de pneus (Etapa 6.2)
+        run: psql -X -h 127.0.0.1 -U postgres -v ON_ERROR_STOP=1 -f tests/escrita-operacao-escopos.sql
