@@ -78,3 +78,5 @@ jobs:
         run: psql -X -h 127.0.0.1 -U postgres -v ON_ERROR_STOP=1 -f tests/escrita-sucatas-escopos.sql
       - name: Ensaiar lançamentos e pagamentos financeiros segregados (Etapa 6.2)
         run: psql -X -h 127.0.0.1 -U postgres -v ON_ERROR_STOP=1 -f tests/escrita-financeiro-escopos.sql
+      - name: Ensaiar importações segregadas e reversão limitada (Etapa 6.2)
+        run: psql -X -h 127.0.0.1 -U postgres -v ON_ERROR_STOP=1 -f tests/escrita-importacoes-escopos.sql
