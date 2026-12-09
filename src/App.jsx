@@ -10,6 +10,7 @@ const preview = import.meta.env.VITE_ESTOQUE_PREVIEW;
 const rotasPreview = new Set(["/", "/estoque", "/estoque/localizacoes", "/estoque/registros", "/estoque/resumo", "/sulcos", "/sulcos/resumo", "/pneus/busca", "/carros", "/movimentacoes", "/calibragem", "/sucateamento", "/custos", "/importacoes", "/relatorios", "/reformadora", "/reformadora/enviar", "/reformadora/atualizar", "/reformadora/historico"]);
 
 const AppRoutes = lazy(() => import("./pages/router/routes"));
+const Etapa6Preview = lazy(() => import("./pages/Etapa6/Etapa6Preview"));
 
 const secoes = [
   ["Gestão", [
@@ -28,7 +29,7 @@ const secoes = [
     ["/equipamentos", "Equipamentos", Settings],
   ]],
   ["Gestão financeira e dados", [["/custos", "Custos", Receipt], ["/importacoes", "Importações", FileUp], ["/relatorios", "Relatórios", Table2]]],
-  ["Ambiente de teste", [["/demo", "Demonstração", LayoutDashboard]]],
+  ["Ambiente de teste", [["/demo", "Demonstração", LayoutDashboard], ...(preview ? [["/etapa-6", "Acessos · Etapa 6", Settings]] : [])]],
 ];
 
 const menu = secoes.flatMap(([, itens]) => itens);
@@ -80,7 +81,7 @@ function Layout({ operador, sair, saindo, erro }) {
           {erro && <p role="alert" className="fleet-error">{erro}</p>}
           <Suspense fallback={<p role="status">Carregando módulos…</p>}>
             {preview && <p className="fleet-warning">Preview das Etapas 1 a 5 · Dados fictícios. Alterações são descartadas ao recarregar a página.</p>}
-            {preview && !rotasPreview.has(pathname) && !/^\/(carros|pneus\/rastreio)\/[^/]+$/.test(pathname)
+            {preview && pathname === "/etapa-6" ? <Etapa6Preview /> : preview && !rotasPreview.has(pathname) && !/^\/(carros|pneus\/rastreio)\/[^/]+$/.test(pathname)
               ? <p className="fleet-panel">Esta tela está fora deste preview. Use Visão geral ou Estoque e inventário.</p>
               : <AppRoutes operador={operador} />}
           </Suspense>
