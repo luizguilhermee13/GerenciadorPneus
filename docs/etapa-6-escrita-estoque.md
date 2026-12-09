@@ -13,3 +13,7 @@ O teste tests/escrita-estoque-escopos.sql usa dados fictícios e rollback. Cobre
 Ajustes efetivos de estoque, reversões, transferências e aprovações ainda não são implementados neste incremento: exigem uma solicitação com identificação dos pneus, motivo, validação do saldo atual, decisão de supervisor diferente do solicitante e auditoria transacional. Não converter divergência em alteração automática de estoque. Interface e migrations vigentes permanecem intactas.
 
 Referência: https://supabase.com/docs/guides/database/postgres/row-level-security
+
+## Ajustes de estoque
+
+Veja [solicitação e aprovação de ajustes](etapa-6-ajustes-estoque.md): correção individual de localização, com aprovação independente e auditoria do antes/depois. Não libera os demais tipos de ajuste.
