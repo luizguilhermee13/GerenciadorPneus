@@ -76,3 +76,5 @@ jobs:
         run: psql -X -h 127.0.0.1 -U postgres -v ON_ERROR_STOP=1 -f tests/escrita-reformadora-escopos.sql
       - name: Ensaiar sucateamento segregado e aprovação independente (Etapas 6.2 e 6.5)
         run: psql -X -h 127.0.0.1 -U postgres -v ON_ERROR_STOP=1 -f tests/escrita-sucatas-escopos.sql
+      - name: Ensaiar lançamentos e pagamentos financeiros segregados (Etapa 6.2)
+        run: psql -X -h 127.0.0.1 -U postgres -v ON_ERROR_STOP=1 -f tests/escrita-financeiro-escopos.sql
