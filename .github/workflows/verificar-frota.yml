@@ -84,3 +84,5 @@ jobs:
         run: psql -X -h 127.0.0.1 -U postgres -v ON_ERROR_STOP=1 -f tests/administracao-escopos.sql
       - name: Ensaiar provisionamento confiável e revogação (Etapa 6.3)
         run: psql -X -h 127.0.0.1 -U postgres -v ON_ERROR_STOP=1 -f tests/provisionamento-escopos.sql
+      - name: Ensaiar consulta central segregada de auditoria (Etapa 6.4)
+        run: psql -X -h 127.0.0.1 -U postgres -v ON_ERROR_STOP=1 -f tests/auditoria-escopos.sql
