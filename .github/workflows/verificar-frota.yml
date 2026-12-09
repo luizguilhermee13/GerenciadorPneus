@@ -82,3 +82,5 @@ jobs:
         run: psql -X -h 127.0.0.1 -U postgres -v ON_ERROR_STOP=1 -f tests/escrita-importacoes-escopos.sql
       - name: Ensaiar gestão segregada de vínculos (Etapa 6.3)
         run: psql -X -h 127.0.0.1 -U postgres -v ON_ERROR_STOP=1 -f tests/administracao-escopos.sql
+      - name: Ensaiar provisionamento confiável e revogação (Etapa 6.3)
+        run: psql -X -h 127.0.0.1 -U postgres -v ON_ERROR_STOP=1 -f tests/provisionamento-escopos.sql
