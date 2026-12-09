@@ -9,3 +9,7 @@ Retorno: somente coletas criadas pelo novo fluxo, para a mesma garagem confirmad
 UUID idempotente apenas para mesma identidade, par, coleta e pedido normalizado. Locks exclusivos de escopo, pneu e coleta seguem protocolo dos escritores anteriores. A trilha privada contém snapshots integrais, sem grant de leitura para clientes. Não libera preço nem novas permissões de escrita direta. Testes usam rollback e cobrem autorização, lote misto, duplicidade, recebimento parcial/final, dados de cadastro preservados, reenvio, negação, ausência de preço e revogação.
 
 Ainda faltam testes concorrentes em duas sessões, confirmação de triggers e colunas reais, catálogo de nomes e estados, revisão de proprietários/grants, advisors e homologação Auth/PostgREST; a interface atual segue inalterada. Não utilizar em produção. Referência: https://supabase.com/docs/guides/database/postgres/row-level-security
+
+## Sucateamento
+
+Veja [sucateamento segregado](etapa-6-escrita-sucatas.md), com aprovação independente, baixa e proteção contra reutilização.
