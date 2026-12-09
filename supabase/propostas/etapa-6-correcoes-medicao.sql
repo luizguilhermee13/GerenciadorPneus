@@ -15,7 +15,15 @@ create function frota_acesso.marcar_revisao_medicao() returns trigger
 language plpgsql security definer set search_path='' as $$
 declare v_uid text; v_rev bigint;
 begin
- v_uid:=case when tg_table_name='pneus' then new.uid else new.pneu_uid end;
+ -- Cada tabela tem um tipo de NEW distinto. Evitar resolver campos
+ -- inexistentes na mesma expressão SQL, mesmo em ramos de CASE.
+ if tg_table_name='pneus' then
+  v_uid:=new.uid;
+ elsif tg_table_name='pneu_eventos' then
+  v_uid:=new.pneu_uid;
+ else
+  raise exception 'Tabela não suportada pela revisão de medição.' using errcode='22023';
+ end if;
  insert into frota_acesso.revisoes_medicao as r(pneu_uid,revisao) values(v_uid,1)
  on conflict(pneu_uid) do update set revisao=r.revisao+1 returning revisao into v_rev;
  if tg_table_name='pneu_eventos' then
