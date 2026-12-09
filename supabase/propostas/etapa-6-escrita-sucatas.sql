@@ -34,13 +34,13 @@ declare
  ficha public.pneu_sucatas%rowtype; motivo public.pneu_motivos_sucata%rowtype;
  anterior frota_acesso.sucatas_gravacoes%rowtype;
  base frota_acesso.sucatas_gravacoes%rowtype;
- perfil text; nome_garagem text; pedido_json jsonb; id_ficha uuid;
+ v_perfil_exigido text; nome_garagem text; pedido_json jsonb; id_ficha uuid;
 begin
  if auth.uid() is null then raise exception 'Operação não autorizada.' using errcode='42501'; end if;
  if p_acao is null or p_acao not in ('analise','aprovar','baixar') then raise exception 'Ação inválida.' using errcode='22023'; end if;
- perfil:=case when p_acao='aprovar' then 'supervisor' else 'operador' end;
+ v_perfil_exigido:=case when p_acao='aprovar' then 'supervisor' else 'operador' end;
  perform 1 from frota_acesso.escopos e join frota_acesso.vinculos v using(empresa,garagem_id)
- where e.empresa=p_empresa and e.garagem_id=p_garagem_id and e.ativo and v.usuario=auth.uid() and v.ativo and v.perfil=perfil
+ where e.empresa=p_empresa and e.garagem_id=p_garagem_id and e.ativo and v.usuario=auth.uid() and v.ativo and v.perfil=v_perfil_exigido
  for update of e for share of v;
  if not found then raise exception 'Operação não autorizada.' using errcode='42501'; end if;
  if p_id is null or nullif(btrim(p_fogo),'') is null or length(p_fogo)>100
