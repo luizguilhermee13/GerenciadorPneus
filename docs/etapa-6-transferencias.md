@@ -7,3 +7,7 @@ Catálogo privado confirma nomes legados por ID (fixture não contém nome em ga
 Histórico anterior permanece no escopo do fato. Registro integral de transferência e motivo ficam privados até implementação de auditoria autorizada. Cada lado consulta apenas sua projeção via RLS, sem nome/ID da contraparte, motivo livre ou snapshot integral. Não altera a central de relatórios atual. Os eventos históricos de transferência devem ser integrados posteriormente à rastreabilidade por pneu.
 
 Testes SQL com rollback cobrem autorização dos dois pares, mesma empresa, disponibilidade, duplicidade, origem antiga, histórico, isolamento de leitura, rollback por falha de trilha e revogação. Teste concorrente de múltiplas sessões, confirmação cadastral real, revisão do catálogo, proprietários/grants, advisors e Auth/PostgREST pendentes. Não é migração oficial e não modifica frontend, main ou banco real. Próximo incremento: escrita da reformadora, preservando os bloqueios entre transferência, coleta e sucata.
+
+## Reformadora
+
+Veja [escrita segregada de coletas](etapa-6-escrita-reformadora.md), incluindo envio, retorno parcial/final e trilha privada.

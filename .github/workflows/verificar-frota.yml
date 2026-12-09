@@ -72,3 +72,5 @@ jobs:
         run: psql -X -h 127.0.0.1 -U postgres -v ON_ERROR_STOP=1 -f tests/ajustes-estoque-escopos.sql
       - name: Ensaiar transferências segregadas entre garagens (Etapa 6.2)
         run: psql -X -h 127.0.0.1 -U postgres -v ON_ERROR_STOP=1 -f tests/transferencias-escopos.sql
+      - name: Ensaiar envio e retorno segregados da reformadora (Etapa 6.2)
+        run: psql -X -h 127.0.0.1 -U postgres -v ON_ERROR_STOP=1 -f tests/escrita-reformadora-escopos.sql
