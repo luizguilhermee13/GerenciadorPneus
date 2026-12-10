@@ -55,3 +55,9 @@ Todos os itens abaixo permanecem ABERTOS até evidência explícita. Não marcar
 - Decisão GO/NO-GO e motivo:
 
 Produção permanece intocada. Não há evidência de homologação real nesta entrega.
+
+## Primeiro ensaio de integração HTTP (CI)
+
+Após as dez disputas SQL, o banco clonado e descartável é acessado por PostgREST v16.7 em loopback, papel autenticador temporário sem privilégios elevados e segredo HS256 aleatório por execução. Exposição limitada a public. O teste usa adaptadores JavaScript reais sobre HTTP, JWTs sintéticos e verifica assinatura inválida, expiração, anonimato, metadados sem vínculo, consultas e RPCs antigas, campos restritos, acesso financeiro, quitação/estorno, revogação com o mesmo token e preservação do outro par. O servidor é removido antes de apagar a cópia. Referências: https://docs.postgrest.org/en/stable/references/configuration.html e https://docs.postgrest.org/en/v14/references/auth.html.
+
+Este é um teste PostgREST de integração, não uma homologação do Supabase hospedado: não utiliza GoTrue/Auth real, gateway, Storage, schema real, políticas efetivas de produção ou tokens de usuários reais. A nova CI ainda precisa ser aprovada. O projeto ControlePneus-Frota não foi acessado para consultas SQL nem alterado; outro projeto de pneus está inativo e não foi escolhido automaticamente. Nenhum projeto remoto criado ou reativado. Os portões de homologação real continuam abertos.

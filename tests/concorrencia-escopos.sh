@@ -139,3 +139,4 @@ consulta -q -c "$(sessao "$scsup2" "select public.decidir_correcao_medicao_escop
 
 consulta -q -f tests/concorrencia-escopos-verificar.sql
 echo 'Todos os bloqueios e invariantes concorrentes conferidos.'
+bash tests/postgrest-escopos.sh "$db"
