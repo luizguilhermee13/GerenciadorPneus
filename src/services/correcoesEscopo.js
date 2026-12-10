@@ -52,3 +52,12 @@ export async function consultarCorrecoesDemo(cliente,chave) {
     throw Error("Não foi possível consultar as medições.");
   return {...fila.data,medicoes:medicoes.data,perfil:v.perfil};
 }
+
+// Projeção real do histórico, sem dependência de endpoints exclusivos do demo.
+export async function consultarMedicoesEscopo(cliente,chave,offset=0){
+  if(!Number.isSafeInteger(offset)||offset<0)throw Error("Página inválida.");
+  const {args}=await autorizado(cliente,chave,"operacao.ler");
+  const {data,error}=await cliente.rpc("medicoes_corrigidas_escopo",{...args,p_limite:200,p_offset:offset});
+  if(error||!Array.isArray(data))throw Error("Não foi possível consultar as medições.");
+  return data;
+}

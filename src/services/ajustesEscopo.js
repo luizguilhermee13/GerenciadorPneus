@@ -42,3 +42,12 @@ export async function consultarAjustesDemo(cliente,chave){
     throw Error("Não foi possível consultar a fila.");
   return {perfil:v.perfil,ajustes:fila.data,...contexto.data};
 }
+
+// Fila real com RLS: operador vê solicitações próprias, supervisor vê seu par.
+export async function listarAjustesEscopo(cliente,chave){
+  const {v,args}=await autorizar(cliente,chave,"operacao.ler");
+  if(!["operador","supervisor"].includes(v.perfil))throw Error("Acesso não autorizado.");
+  const {data,error}=await cliente.rpc("listar_ajustes_estoque_escopo",args);
+  if(error||!Array.isArray(data))throw Error("Não foi possível consultar a fila.");
+  return data;
+}
