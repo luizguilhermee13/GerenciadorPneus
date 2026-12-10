@@ -3,10 +3,12 @@ import { chaveEscopo, consultarEscopo, escopoSelecionado, obterVinculos, podeCon
 import { criarAmbienteEscoposDemo, nomePerfil, perfisDemo } from "../../preview/escoposDemo.js";
 import GestaoVinculos from "./GestaoVinculos.jsx";
 import SucatasEscopo from "./SucatasEscopo.jsx";
+import CorrecoesEscopo from "./CorrecoesEscopo.jsx";
 
 const modulos = [
   ["pneus", "Pneus no escopo", "operacao.ler"],
   ["sucatas", "Aprovações de sucateamento", "operacao.ler"],
+  ["correcoes", "Correções de medições", "operacao.ler"],
   ["financeiro", "Resumo financeiro", "financeiro.ler"],
   ["usuarios", "Usuários e vínculos", "acessos.ler"],
   ["auditoria", "Auditoria", "auditoria.ler"],
@@ -89,7 +91,7 @@ function Escopos({ perfil, ambiente }) {
           aria-pressed={id === selecionado} onClick={() => setModulo(id)}>{titulo}</button>)}
       </div>
       <div className="stock-offset">
-        {selecionado === "sucatas" ? <SucatasEscopo key={chave} cliente={cliente} chave={chave} identidade={perfil} /> : selecionado ? <Dados key={JSON.stringify([chave, selecionado])} cliente={cliente} chave={chave} modulo={selecionado} identidade={perfil} />
+        {selecionado === "correcoes" ? <CorrecoesEscopo key={chave} cliente={cliente} chave={chave} identidade={perfil} /> : selecionado === "sucatas" ? <SucatasEscopo key={chave} cliente={cliente} chave={chave} identidade={perfil} /> : selecionado ? <Dados key={JSON.stringify([chave, selecionado])} cliente={cliente} chave={chave} modulo={selecionado} identidade={perfil} />
           : <p>Nenhuma consulta disponível para este perfil.</p>}
       </div>
     </section>}
@@ -100,7 +102,7 @@ export default function Etapa6Preview() {
   const [ambiente] = useState(criarAmbienteEscoposDemo);
   return <div className="fleet-dashboard">
     <div className="fleet-toolbar"><div><h1>Gestão de acessos e escopos</h1><p>Etapa 6 · Demonstração isolada</p></div></div>
-    <p className="fleet-warning">Dados fictícios. Alterações de vínculos e fichas ficam apenas na memória desta área e são descartadas ao sair da tela ou recarregar. A troca de identidade não altera a sessão real nem concede acesso às telas antigas. Não há conexão ao Supabase.</p>
+    <p className="fleet-warning">Dados fictícios. Alterações de vínculos, fichas e medições ficam apenas na memória desta área e são descartadas ao sair da tela ou recarregar. A troca de identidade não altera a sessão real nem concede acesso às telas antigas. Não há conexão ao Supabase.</p>
     <section className="fleet-panel fleet-filters">
       <label>Identidade de teste
         <select value={perfil} onChange={e => setPerfil(e.target.value)}>

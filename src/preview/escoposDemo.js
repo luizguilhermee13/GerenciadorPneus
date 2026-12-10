@@ -1,6 +1,7 @@
 // Simulador isolado da Etapa 6. Não usa o cliente real, storage ou rede.
 import { podeConsultar, perfisEditaveis, validarAlteracaoVinculo } from "../services/escopos.js";
 import { acoesFicha, validarDecisaoSucata } from "../services/sucatasEscopo.js";
+import { criarCorrecoesDemo } from "./correcoesDemo.js";
 
 export const perfisDemo = Object.freeze(["administrador", "supervisor", "operador", "financeiro", "consulta"]);
 const nomes = { administrador: "Administrador", supervisor: "Supervisor", operador: "Operador", financeiro: "Financeiro", consulta: "Consulta" };
@@ -8,6 +9,8 @@ export const nomePerfil = perfil => nomes[perfil] ?? "Sem perfil";
 const vinculo = (empresa, garagem_id, perfil) => ({ empresa, garagem_id, perfil, revisao: 1 });
 const dados = [
   { empresa: "027", garagem_id: 1, fogo: "00001", vida: "NOVO", posicao: "ESTOQUE", sulco: 14, situacao: "DISPONÍVEL" },
+  { empresa: "027", garagem_id: 1, fogo: "00003", vida: "R1", posicao: "DD", sulco: 8, situacao: "MONTADO" },
+  { empresa: "027", garagem_id: 1, fogo: "00004", vida: "R2", posicao: "DE", sulco: 6, situacao: "MONTADO" },
   { empresa: "027", garagem_id: 2, fogo: "00002", vida: "R1", posicao: "DE", sulco: 8, situacao: "MONTADO" },
   { empresa: "27", garagem_id: 1, fogo: "00001", vida: "R2", posicao: "ESTOQUE", sulco: 5, situacao: "PARA REFORMAR" },
 ];
@@ -38,6 +41,7 @@ export function criarAmbienteEscoposDemo() {
     chave: "demo-" + empresa + "-" + garagem_id, modulo: "acesso", acao: "atribuicao",
     empresa, garagem_id, ocorrido_em: "2026-12-01T12:00:00Z", responsavel: usuarioDemo("administrador"), origem_responsavel: "usuario",
   }));
+  const rpcCorrecoes = criarCorrecoesDemo(pneus,eventos);
   return {
     criarCliente(identidade) {
       const usuario = perfisDemo.includes(identidade) ? usuarioDemo(identidade) : null;
@@ -48,6 +52,8 @@ export function criarAmbienteEscoposDemo() {
           if (nome === "meus_vinculos_frota") return resposta(vinculos);
           const v = vinculos.find(v => v.empresa === args.p_empresa && v.garagem_id === args.p_garagem_id);
           if (!v) return falha();
+          const correcao = rpcCorrecoes(nome,args,v,usuario);
+          if (correcao !== undefined) return correcao;
           const paginar = itens => itens.slice(args.p_offset ?? 0, (args.p_offset ?? 0) + (args.p_limite ?? 20));
           const mesmoPar = r => r.empresa === v.empresa && r.garagem_id === v.garagem_id;
           if (nome === "relatorio_pneus_escopo" && podeConsultar(v, "operacao.ler")) {
