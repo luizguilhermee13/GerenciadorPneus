@@ -33,6 +33,7 @@ insert into public.pneus(uid,"Emp","Nr Pneu",dot) values
 \ir ../supabase/propostas/etapa-6-decisoes-sucata.sql
 \ir ../supabase/propostas/etapa-6-correcoes-medicao.sql
 \ir ../supabase/propostas/etapa-6-estornos-financeiros.sql
+\ir ../supabase/propostas/etapa-6-consulta-sucatas.sql
 insert into frota_acesso.escopos(empresa,garagem_id,ativo) values
  ('027',99701,true),('27',99701,true),('027',99702,true);
 insert into frota_acesso.vinculos(usuario,empresa,garagem_id,perfil,ativo) values
@@ -126,6 +127,9 @@ begin
  or exists(select from public.relatorio_pneus_escopo('027',99701))
  or exists(select from public.relatorio_pneus_escopo('27',99701))
  or exists(select from public.medicoes_corrigidas_escopo('027',99701))
+ or exists(select from public.listar_sucatas_escopo('027',99701))
+ or exists(select from public.listar_motivos_sucata_escopo('027',99701))
+ or exists(select from public.listar_pneus_elegiveis_sucata_escopo('027',99701))
  or (select v.total from public.contagem_pneus_view v)<>0
  or (select v.total from public.estatisticas_sulco_view v)<>0 then
    raise exception 'Vazamento via RPC ou view sem vínculo';

@@ -46,3 +46,29 @@ export async function consultarSucatasDemo(cliente,chave) {
     throw Error("Não foi possível consultar a fila.");
   return {...data,perfil:v.perfil};
 }
+
+// Contratos candidatos reais: nenhum fallback demo. Consultas independentes
+// e paginadas, sem declarar elegibilidade a partir de dados parciais do cliente.
+export async function consultarSucatasEscopo(cliente,chave,{offsetFichas=0,offsetElegiveis=0,offsetMotivos=0,limite=100}={}){
+  if(!Number.isSafeInteger(limite)||limite<1||limite>200||
+    ![offsetFichas,offsetElegiveis,offsetMotivos].every(n=>Number.isSafeInteger(n)&&n>=0))throw Error("Página inválida.");
+  const v=escopoSelecionado(await obterVinculos(cliente),chave);
+  if(!podeConsultar(v,"operacao.ler"))throw Error("Acesso não autorizado.");
+  const par={p_empresa:v.empresa,p_garagem_id:v.garagem_id,p_limite:limite};
+  const consultar=async(nome,offset)=>{
+    const {data,error}=await cliente.rpc(nome,{...par,p_offset:offset});
+    if(error||!Array.isArray(data)||data.length>limite)throw Error("Não foi possível consultar a fila.");
+    return data;
+  };
+  const [fichas,motivos,elegiveis]=await Promise.all([
+    consultar("listar_sucatas_escopo",offsetFichas),
+    consultar("listar_motivos_sucata_escopo",offsetMotivos),
+    v.perfil==="operador"?consultar("listar_pneus_elegiveis_sucata_escopo",offsetElegiveis):Promise.resolve([]),
+  ]);
+  const mesmo=r=>r.empresa===v.empresa&&r.garagem_id===v.garagem_id;
+  if(fichas.some(r=>!mesmo(r)||!uuid(r.id)||!Object.hasOwn(estadosSucata,r.estado)||typeof r.fogo!=="string")
+    ||elegiveis.some(r=>!mesmo(r)||typeof r.fogo!=="string"||typeof r.uid!=="string")
+    ||motivos.some(r=>typeof r.codigo!=="string"||typeof r.descricao!=="string"))
+    throw Error("Resposta de sucateamento inválida.");
+  return {perfil:v.perfil,fichas,motivos,elegiveis,limite,offsetFichas,offsetElegiveis,offsetMotivos};
+}

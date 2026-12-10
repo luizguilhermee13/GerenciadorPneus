@@ -7,7 +7,7 @@ import process from "node:process";
 import { obterVinculos,consultarEscopo,alterarVinculoEscopo,chaveEscopo } from "../src/services/escopos.js";
 import { consultarEstornosDemo,pagarParcelaEscopo,solicitarEstornoEscopo,decidirEstornoEscopo,hojeOperacional } from "../src/services/estornosEscopo.js";
 
-import { decidirSucataEscopo,consultarSucatasDemo } from "../src/services/sucatasEscopo.js";
+import { decidirSucataEscopo,consultarSucatasDemo,consultarSucatasEscopo } from "../src/services/sucatasEscopo.js";
 import { solicitarCorrecaoEscopo,decidirCorrecaoEscopo,consultarCorrecoesDemo,consultarMedicoesEscopo } from "../src/services/correcoesEscopo.js";
 import { solicitarAjusteEscopo,decidirAjusteEscopo,consultarAjustesDemo,listarAjustesEscopo } from "../src/services/ajustesEscopo.js";
 
@@ -106,13 +106,31 @@ test("Data API: JWT, contratos reais, operações, estorno e revogação",{timeo
 
   // Sucata: identidade da ficha, cancelamento, aprovação independente e baixa.
   const op2=jwt(id(4));
+  const filaInicial=await consultarSucatasEscopo(cliente(op),chave);
+  assert.deepEqual(filaInicial.motivos,[{codigo:"E6-A",descricao:"Corte E6"}]);
+  assert.deepEqual(filaInicial.elegiveis.map(p=>p.fogo),["99504"]);
+  assert.ok(filaInicial.fichas.some(f=>f.fogo==="99501"&&f.estado==="baixado"));
+  const filaOutroPar=await consultarSucatasEscopo(cliente(op),chaveEscopo({empresa:"027",garagem_id:99502}));
+  assert.deepEqual(filaOutroPar.motivos,[{codigo:"E6-B",descricao:"Outro E6"}]);
+  assert.deepEqual(filaOutroPar.fichas,[]);
+  assert.deepEqual(filaOutroPar.elegiveis.map(p=>p.fogo),["99503"]);
+  assert.deepEqual((await consultarSucatasEscopo(cliente(sup),chave)).elegiveis,[]);
+  assert.deepEqual(ok(await rpc(sup,"listar_pneus_elegiveis_sucata_escopo",par)),[]);
+  assert.deepEqual(ok(await rpc(sem,"listar_sucatas_escopo",par)),[]);
+  assert.deepEqual(ok(await rpc(sem,"listar_motivos_sucata_escopo",par)),[]);
+  assert.deepEqual(ok(await rpc(sem,"listar_pneus_elegiveis_sucata_escopo",par)),[]);
+  negado(await rpc(null,"listar_sucatas_escopo",par));
+  await assert.rejects(consultarSucatasEscopo(cliente(adm),chave));
+  await assert.rejects(consultarSucatasEscopo(cliente(op),chave,{limite:0}));
   const pedidoSucata={id:randomUUID(),fogo:"99504",acao:"analise",observacao:"Inspeção HTTP"};
   const ficha=await decidirSucataEscopo(cliente(op),chave,pedidoSucata);
   assert.equal(await decidirSucataEscopo(cliente(op),chave,pedidoSucata),ficha);
   await assert.rejects(decidirSucataEscopo(cliente(op2),chave,{...pedidoSucata,id:randomUUID()}));
   const cancelar={id:randomUUID(),fogo:"99504",acao:"cancelar",ficha,observacao:"Revisar inspeção"};
   await assert.rejects(decidirSucataEscopo(cliente(op2),chave,cancelar));
+  assert.ok(!(await consultarSucatasEscopo(cliente(op),chave)).elegiveis.some(p=>p.fogo==="99504"));
   await decidirSucataEscopo(cliente(op),chave,cancelar);
+  assert.ok((await consultarSucatasEscopo(cliente(op),chave)).elegiveis.some(p=>p.fogo==="99504"));
   const nova=await decidirSucataEscopo(cliente(op),chave,{...pedidoSucata,id:randomUUID()});
   assert.notEqual(nova,ficha);
   const aprovar={id:randomUUID(),fogo:"99504",acao:"aprovar",ficha:nova,motivo:"E6-A",observacao:"Conferido"};
@@ -127,6 +145,17 @@ test("Data API: JWT, contratos reais, operações, estorno e revogação",{timeo
   assert.equal(fichas.find(f=>f.id===ficha).estado,"cancelado");
   assert.deepEqual(fichas.find(f=>f.id===nova),{id:nova,fogo:"99504",estado:"baixado",criado_por:id(1),aprovado_por:id(2),baixado_por:id(1)});
   assert.equal((await consultarEscopo(cliente(op),chave,"pneus")).find(p=>p.fogo==="99504").situacao,"SUCATA");
+  const filaFinal=await consultarSucatasEscopo(cliente(op),chave);
+  assert.equal(filaFinal.fichas.find(f=>f.id===nova).estado,"baixado");
+  assert.ok(!Object.hasOwn(filaFinal.fichas.find(f=>f.id===nova),"dados"));
+  assert.ok(!Object.hasOwn(filaFinal.fichas.find(f=>f.id===nova),"foto_url"));
+  assert.deepEqual(filaFinal.elegiveis,[]);
+  const pagina1=await consultarSucatasEscopo(cliente(op),chave,{limite:1});
+  const pagina2=await consultarSucatasEscopo(cliente(op),chave,{limite:1,offsetFichas:1,offsetMotivos:1});
+  assert.equal(pagina1.fichas.length,1);
+  assert.equal(pagina2.fichas.length,1);
+  assert.notEqual(pagina1.fichas[0].id,pagina2.fichas[0].id);
+  assert.deepEqual(pagina2.motivos,[]);
   await assert.rejects(consultarSucatasDemo(cliente(op),chave));
 
   // Calibragem: criar evento real pela API e usar o adaptador da aplicação.
@@ -268,5 +297,9 @@ test("Data API: JWT, contratos reais, operações, estorno e revogação",{timeo
   assert.ok(depois.some(v=>v.empresa==="027"&&v.garagem_id===99502));
   assert.deepEqual(ok(await rpc(op,"relatorio_pneus_escopo",par)),[]);
   await assert.rejects(consultarEscopo(cliente(op),chave,"pneus"));
+  await assert.rejects(consultarSucatasEscopo(cliente(op),chave));
+  assert.deepEqual(ok(await rpc(op,"listar_sucatas_escopo",par)),[]);
+  assert.deepEqual(ok(await rpc(op,"listar_motivos_sucata_escopo",par)),[]);
+  assert.deepEqual(ok(await rpc(op,"listar_pneus_elegiveis_sucata_escopo",par)),[]);
   assert.ok((await consultarEscopo(cliente(op),chaveEscopo({empresa:"027",garagem_id:99502}),"pneus")).length>0);
 });
