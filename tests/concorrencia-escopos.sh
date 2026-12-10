@@ -94,5 +94,48 @@ corrida estorno_conflitante "$fin2" "$decisao" "$fin3" \
 # Repetição exata em duas sessões distintas: um único efeito e uma única trilha.
 rejeicao="select public.decidir_ajuste_estoque_escopo('$aj2','027',99201,false,'Saldo alterado')"
 corrida repeticao_idempotente "$sup2" "$rejeicao" "$sup2" "$rejeicao" sucesso
+# Sucateamento: duas solicitações para o mesmo pneu, depois baixa versus rejeição.
+scop1=a6950000-0000-4000-8000-000000000001
+scop2=a6950000-0000-4000-8000-000000000004
+scsup1=a6950000-0000-4000-8000-000000000002
+scsup2=a6950000-0000-4000-8000-000000000003
+sc1=a6950000-0000-4000-8000-000000000031
+sc2=a6950000-0000-4000-8000-000000000032
+sc3=a6950000-0000-4000-8000-000000000033
+sc4=a6950000-0000-4000-8000-000000000034
+corrida sucata_duplicada "$scop1" \
+ "select public.registrar_sucata_pneu_decisao_escopo('$sc1','027',99501,'99501','analise',null,'Inspeção física',null)" "$scop2" \
+ "select public.registrar_sucata_pneu_decisao_escopo('$sc2','027',99501,'99501','analise',null,'Inspeção física',null)" 22023
+ficha=$(consulta -Atq -c "select sucata_id from frota_acesso.sucatas_gravacoes where id='$sc1'")
+[[ "$ficha" =~ ^[0-9a-f-]{36}$ ]]
+consulta -q -c "$(sessao "$scsup1" "select public.registrar_sucata_pneu_decisao_escopo('$sc3','027',99501,'99501','aprovar','E6-A','Conferido','$ficha')") commit;"
+corrida baixa_contra_rejeicao "$scop1" \
+ "select public.registrar_sucata_pneu_decisao_escopo('$sc4','027',99501,'99501','baixar',null,'Conferido','$ficha')" "$scsup2" \
+ "select public.registrar_sucata_pneu_decisao_escopo('a6950000-0000-4000-8000-000000000035','027',99501,'99501','rejeitar',null,'Rever','$ficha')" 22023
+
+# Correção: duas decisões conflitantes sobre um mesmo evento.
+carro=a6950000-0000-4000-8000-000000000011
+cor1=a6950000-0000-4000-8000-000000000051
+cor2=a6950000-0000-4000-8000-000000000052
+consulta -q -c "$(sessao "$scop1" "select public.registrar_operacao_pneu_escopo('027',99501,'99502','sulco','$carro','DD','{\"mm\":8,\"km\":1000}',null)") commit;"
+evento=$(consulta -Atq -c "select id from public.pneu_eventos where pneu_uid='e6-sc-B' and tipo='sulco' and dados->>'mm'='8'")
+[[ "$evento" =~ ^[0-9a-f-]{36}$ ]]
+corrida correcao_duplicada "$scop1" \
+ "select public.solicitar_correcao_medicao_escopo('$cor1','027',99501,'$evento','{\"mm\":7}','Erro de digitação')" "$scop2" \
+ "select public.solicitar_correcao_medicao_escopo('a6950000-0000-4000-8000-000000000053','027',99501,'$evento','{\"mm\":6}','Erro de digitação')" 23505
+corrida decisao_correcao "$scsup1" \
+ "select public.decidir_correcao_medicao_escopo('$cor1','027',99501,true,'Conferido')" "$scsup2" \
+ "select public.decidir_correcao_medicao_escopo('$cor1','027',99501,false,'Rever')" 22023
+
+# Uma medição posterior com o mesmo valor também invalida a revisão anterior.
+consulta -q -c "$(sessao "$scop1" "select public.registrar_operacao_pneu_escopo('027',99501,'99502','sulco','$carro','DD','{\"mm\":6}',null)") commit;"
+evento2=$(consulta -Atq -c "select id from public.pneu_eventos where pneu_uid='e6-sc-B' and tipo='sulco' and dados->>'mm'='6'")
+[[ "$evento2" =~ ^[0-9a-f-]{36}$ ]]
+consulta -q -c "$(sessao "$scop1" "select public.solicitar_correcao_medicao_escopo('$cor2','027',99501,'$evento2','{\"mm\":5}','Erro de digitação')") commit;"
+corrida revisao_medicao "$scop2" \
+ "select public.registrar_operacao_pneu_escopo('027',99501,'99502','sulco','$carro','DD','{\"mm\":6}',null)" "$scsup1" \
+ "select public.decidir_correcao_medicao_escopo('$cor2','027',99501,true,'Conferido')" 22023
+consulta -q -c "$(sessao "$scsup2" "select public.decidir_correcao_medicao_escopo('$cor2','027',99501,false,'Revisão desatualizada')") commit;"
+
 consulta -q -f tests/concorrencia-escopos-verificar.sql
 echo 'Todos os bloqueios e invariantes concorrentes conferidos.'

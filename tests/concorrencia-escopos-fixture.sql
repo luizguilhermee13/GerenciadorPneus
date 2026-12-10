@@ -21,6 +21,18 @@ insert into public.itens_coleta(id,id_coleta,pneu_uid,empresa_pneu,numero_fogo,s
 insert into public.fin_fornecedores(id,nome,criado_por) values('a6960000-0000-4000-8000-000000000011','E6 FW fornecedor A','a6960000-0000-4000-8000-000000000001'),('a6960000-0000-4000-8000-000000000012','E6 FW fornecedor B','a6960000-0000-4000-8000-000000000002');
 insert into public.fin_categorias(id,nome,grupo) values
  ('a6960000-0000-4000-8000-000000000021','E6 FW material A','material'),('a6960000-0000-4000-8000-000000000022','E6 FW material B','material'),('a6960000-0000-4000-8000-000000000023','E6 FW reforma A','recapagem');
+insert into auth.users values ('a6950000-0000-4000-8000-000000000001'),('a6950000-0000-4000-8000-000000000002'),('a6950000-0000-4000-8000-000000000003'),('a6950000-0000-4000-8000-000000000004'),('a6950000-0000-4000-8000-000000000005'),('a6950000-0000-4000-8000-000000000006');
+insert into public.garagens(id) values(99501),(99502);
+insert into public.empresas_reformadoras(id) values(99501);
+insert into public.carros(id,garagem_nome,status) values('a6950000-0000-4000-8000-000000000011','E6 Origem','ATIVO');
+insert into public.pneus(uid,"Emp","Nr Pneu",dot,vida,posicao,garagem,medida) values
+ ('e6-sc-A','027','99501','0000','R8','ESTOQUE','E6 Origem','275/80R22,5'),
+ ('e6-sc-B','027','99502','0000','NOVO','DD','E6 Origem','275/80R22,5'),
+ ('e6-sc-C','27','99501','0000','NOVO','ESTOQUE','E6 Origem','275/80R22,5'),
+ ('e6-sc-D','027','99503','0000','NOVO','ESTOQUE','E6 Destino','275/80R22,5'),
+ ('e6-sc-E','027','99504','0000','NOVO','ESTOQUE','E6 Origem','275/80R22,5');
+insert into public.pneu_montagens values('e6-sc-B','a6950000-0000-4000-8000-000000000011','DD');
+insert into public.pneu_motivos_sucata values('E6-A','Corte E6','Lateral','CORTE'),('E6-B','Outro E6','Banda','OUTRO');
 \ir ../supabase/propostas/etapa-6-escopos.sql
 \ir ../supabase/propostas/etapa-6-leitura-frota.sql
 \ir ../supabase/propostas/etapa-6-leitura-operacao.sql
@@ -65,6 +77,22 @@ insert into frota_acesso.reformadoras_escopo values(99601,'027',99601);
 insert into frota_acesso.coletas_escopo values('a6960000-0000-4000-8000-000000000061','027',99601),('a6960000-0000-4000-8000-000000000062','027',99601);
 insert into frota_acesso.fornecedores_reformadoras values('a6960000-0000-4000-8000-000000000011',99601,'027',99601);
 insert into frota_acesso.vinculos(usuario,empresa,garagem_id,perfil,ativo) values('a6960000-0000-4000-8000-000000000006','027',99601,'financeiro',true);
+insert into frota_acesso.escopos(empresa,garagem_id,ativo) values ('027',99501,true),('027',99502,true),('27',99501,true);
+insert into frota_acesso.vinculos(usuario,empresa,garagem_id,perfil,ativo) values
+ ('a6950000-0000-4000-8000-000000000001','027',99501,'operador',true),('a6950000-0000-4000-8000-000000000001','027',99502,'operador',true),
+ ('a6950000-0000-4000-8000-000000000002','027',99501,'supervisor',true),('a6950000-0000-4000-8000-000000000003','27',99501,'supervisor',true),
+ ('a6950000-0000-4000-8000-000000000004','027',99501,'consulta',true),('a6950000-0000-4000-8000-000000000005','027',99501,'financeiro',true);
+insert into frota_acesso.pneus_escopo values ('e6-sc-A','027',99501),('e6-sc-B','027',99501),('e6-sc-C','27',99501),('e6-sc-D','027',99502),('e6-sc-E','027',99501);
+insert into frota_acesso.carros_escopo values('a6950000-0000-4000-8000-000000000011','027',99501);
+insert into frota_acesso.garagens_transferencia values ('027',99501,'E6 Origem'),('027',99502,'E6 Destino');
+insert into frota_acesso.localizacoes_estoque_escopo values ('Estoque','027',99501),('Estoque','027',99502);
+insert into frota_acesso.ajuste_locais values ('Estoque','027',99501),('Estoque','027',99502);
+insert into frota_acesso.reformadoras_escopo values(99501,'027',99501);
+insert into frota_acesso.motivos_sucata_escopo values ('E6-A','027',99501),('E6-B','027',99502);
+insert into frota_acesso.vinculos(usuario,empresa,garagem_id,perfil,ativo) values('a6950000-0000-4000-8000-000000000006','027',99501,'administrador',true);
+insert into frota_acesso.vinculos(usuario,empresa,garagem_id,perfil,ativo) values
+ ('a6950000-0000-4000-8000-000000000003','027',99501,'supervisor',true);
+update frota_acesso.vinculos set perfil='operador' where usuario='a6950000-0000-4000-8000-000000000004' and empresa='027' and garagem_id=99501;
 -- Duas identidades independentes por papel para disputar a mesma ação.
 insert into frota_acesso.vinculos(usuario,empresa,garagem_id,perfil,ativo) values
  ('a6920000-0000-4000-8000-000000000003','027',99201,'supervisor',true),
