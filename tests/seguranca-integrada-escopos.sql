@@ -107,7 +107,7 @@ end $catalogo$;
 
 -- A função temporária é apenas um auxiliar de testes SECURITY INVOKER:
 -- executa SELECT com o papel cliente, nunca com privilégios do proprietário.
-create function pg_temp.assert_sem_vinculo() returns void language plpgsql security invoker as $sem$
+create function pg_temp.assert_sem_vinculo() returns void language plpgsql security invoker set search_path='' as $sem$
 declare r record; visivel boolean; total integer:=0;
 begin
  for r in select distinct on (c.oid) n.nspname,c.relname,a.attname
@@ -126,8 +126,8 @@ begin
  or exists(select from public.relatorio_pneus_escopo('027',99701))
  or exists(select from public.relatorio_pneus_escopo('27',99701))
  or exists(select from public.medicoes_corrigidas_escopo('027',99701))
- or (select total from public.contagem_pneus_view)<>0
- or (select total from public.estatisticas_sulco_view)<>0 then
+ or (select v.total from public.contagem_pneus_view v)<>0
+ or (select v.total from public.estatisticas_sulco_view v)<>0 then
    raise exception 'Vazamento via RPC ou view sem vínculo';
  end if;
  begin
@@ -154,7 +154,7 @@ do $ativo$ begin
  or (select count(*) from public.relatorio_pneus_escopo('027',99701))<>1
  or exists(select from public.relatorio_pneus_escopo('27',99701))
  or exists(select from public.relatorio_pneus_escopo('027',99702))
- or (select total from public.contagem_pneus_view)<>1 then
+ or (select v.total from public.contagem_pneus_view v)<>1 then
    raise exception 'Controle positivo de segregação falhou';
  end if;
 end $ativo$;
