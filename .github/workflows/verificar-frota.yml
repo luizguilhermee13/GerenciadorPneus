@@ -29,8 +29,18 @@ jobs:
       - run: npm ci
       - run: npm run lint
       - run: node --test tests/importacao.test.mjs tests/permissoes.test.mjs tests/escopos-frontend.test.mjs
-      - run: npm run build
-      - run: npm run build -- --mode estoque-preview
+      - name: Compilar e verificar separação do build real
+        run: |
+          npm run build -- --mode production --manifest --outDir dist-real-ci
+          node tests/isolamento-build.mjs real dist-real-ci
+          rm -rf dist-real-ci
+      - name: Compilar e verificar isolamento do preview
+        env:
+          VITE_SUPABASE_URL: https://frota-isolamento.invalid
+          VITE_SUPABASE_ANON_KEY: sb_publishable_frota_ci_canario_sem_acesso
+        run: |
+          npm run build -- --mode estoque-preview --manifest
+          node tests/isolamento-build.mjs preview dist
       - name: Instalar navegador de homologação
         run: |
           npm install --prefix "$RUNNER_TEMP/frota-browser" --no-save --no-package-lock playwright@1.56.1
@@ -117,7 +127,7 @@ jobs:
         run: psql -X -h 127.0.0.1 -U postgres -v ON_ERROR_STOP=1 -f tests/estornos-financeiros-escopos.sql
       - name: Auditar superfície cumulativa e revogação (Etapa 6.7)
         run: psql -X -h 127.0.0.1 -U postgres -v ON_ERROR_STOP=1 -f tests/seguranca-integrada-escopos.sql
-      - name: Testar concorrência de ajustes e estornos (Etapa 6.7)
+      - name: Testar dez cenários de concorrência (Etapa 6.7)
         env:
           PGHOST: 127.0.0.1
           PGUSER: postgres

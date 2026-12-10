@@ -1,0 +1,57 @@
+# Etapa 6 — Encerramento demonstrativo e critérios de homologação
+
+## Decisão atual: NÃO ativar em produção
+
+Referência validada: commit `6b9f254f81d05d4b30b576f2fe85596cc3c1e1a1`, [CI #52](https://github.com/luizguilhermee13/GerenciadorPneus/actions/runs/48444579976), Vercel aprovado. As evidências abaixo se referem a essa revisão; o commit que introduz este checklist e o teste de isolamento de build exige nova CI. Não confundir build verde com autorização de mudança de banco.
+
+## Evidências disponíveis
+
+| Frente | Evidência de desenvolvimento | Limite |
+|---|---|---|
+| 6.1 permissões | testes/permissoes.test.mjs | produção mantém Consulta/Operador |
+| 6.2 segregação | 22 propostas cumulativas e testes SQL por módulo | dados artificiais; contratos legados não adaptados integralmente |
+| 6.3 administração | ensaios de vínculos, provisionamento e revogação | não cria contas Auth reais |
+| 6.4 auditoria | consulta segregada e testes de trilha | não garante retenção imutável frente ao administrador do banco |
+| 6.5 decisões | ajuste, sucata, medição e estorno testados em SQL | validar regras de negócio com responsáveis |
+| 6.6 frontend | oito abas em /etapa-6 e testes unitários | simulador sem persistência, não substitui telas produtivas |
+| 6.7 segurança | catálogo cumulativo, testes de navegador desktop/mobile e dez disputas SQL reais | fixture PostgreSQL 16, não Supabase Auth/PostgREST reais |
+
+Novo controle de CI: manifesto e JS dos builds real e preview, marcadores do simulador ausentes no real, cliente real ausente no preview, canários fictícios de configuração não incorporados ao preview. Não equivale a scanner universal de segredos.
+
+## Portões obrigatórios antes de homologar
+
+Todos os itens abaixo permanecem ABERTOS até evidência explícita. Não marcar concluído por existir código ou documentação.
+
+- [ ] Autorizar auditoria somente leitura do projeto atual. Confirmar schemas publicados, grants por coluna, políticas, funções, views, storage, integrações e exposição anônima anteriormente identificada; priorizar plano de contenção independente da Etapa 6.
+- [ ] Criar/identificar projeto Supabase exclusivo de homologação, diferente do produtivo. Confirmar URL e referência do projeto antes de qualquer comando. Usar contas e dados sintéticos ou anonimizados autorizados. Não copiar credenciais, JWTs, usuários ou dados pessoais sem necessidade.
+- [ ] Inventariar esquema real, dependências, tipos, triggers, funções legadas e extensões. Comparar com fixture. Revisar com advisors de segurança e desempenho no projeto autorizado.
+- [ ] Reconciliar empresas e garagens por identificador confirmado, sem equiparar 027 e 27 ou inferir pelo nome. Mapear pneus, veículos, eventos, conferências, coletas, sucatas, importações e financeiro; separar registros ambíguos. Comparar totais e exceções antes/depois.
+- [ ] Revisar conteúdo de snapshots, observações, colunas legadas, fotos/Storage, auditoria e justificativas de correção. Definir minimização e visibilidade por papel; não liberar JSON histórico indiscriminadamente.
+- [ ] Aprovar matriz de perfis, separação de funções, regra de estorno com decisor distinto do pagador e solicitante, regras de recapagem/vida, coleta recusada e reversão limitada de importações. Proibir exclusão física de cadastro real sem aprovação.
+- [ ] Converter propostas em migrações próprias para o esquema homologatório após revisão de dependências, privilégios e políticas. Não executar os arquivos de propostas diretamente em produção: revogam acessos legados e podem interromper telas.
+- [ ] Adaptar todas as consultas, gravações, relatórios e exportações das telas existentes aos contratos segregados; substituir consultas demo_* por projeções reais autorizadas. Eliminar caminhos legados incompatíveis antes de liberar os novos perfis.
+- [ ] Provisionar contas Auth de teste e validar backend confiável de gestão de acesso, recuperação administrativa e revogação de sessão. Nenhuma service_role/secret no frontend. Manter frota_acesso fora dos schemas expostos.
+- [ ] Testar via HTTP/PostgREST com JWTs reais de homologação: 5 perfis, conta sem vínculo, metadados alterados, revogação, múltiplos pares, acesso direto, RPC antigas, operações de escrita, aprovação independente, histórico e retorno de erros.
+- [ ] Testar volumes representativos, paginação, EXPLAIN, concorrência em transferências, importações e reformadora, recuperação de falhas e integração com fluxos externos. Validar telas em dispositivos reais.
+- [ ] Executar ensaio de backup/restauração e plano de recuperação com métricas e responsáveis. Não restaurar cegamente um backup por cima de operações mais recentes.
+- [ ] Registrar aceite funcional e técnico por responsável, versão exata do código/SQL, resultados e critérios de rollback. Sem aprovação explícita, não realizar merge que publique código incompatível, nem aplicar banco.
+
+## Ativação futura (somente com autorização e homologação concluída)
+
+1. Preparar janela de mudança e backup verificável, estabelecer pausa de gravações e procedimento de recuperação de mudanças ocorridas durante a janela.
+2. Conferir projeto, versão, migrações e mapeamento, antes de executar qualquer instrução.
+3. Coordenar alterações de banco e frontend compatíveis; bloquear acessos legados incompatíveis sem reabrir acessos anônimos.
+4. Verificar perfis, totais por escopo, trilhas, fluxos críticos e métricas após ativação.
+5. Se houver vazamento, perda de dados, erros persistentes ou divergências de inventário, suspender gravações e acionar recuperação revisada. Não improvisar rollback permissivo nem alterar RLS para contornar erros.
+
+## Registro de aceite (preencher na homologação)
+
+- Ambiente/referência do projeto:
+- SHA do frontend e versão das migrações:
+- Data, executor e aprovadores:
+- Evidências de segurança, funcionalidade, dados e desempenho:
+- Exceções e tratamento:
+- Backup/restauração conferidos:
+- Decisão GO/NO-GO e motivo:
+
+Produção permanece intocada. Não há evidência de homologação real nesta entrega.

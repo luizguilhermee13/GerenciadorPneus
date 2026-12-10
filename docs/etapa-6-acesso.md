@@ -32,3 +32,7 @@ Não houve alteração de esquema, migração ou usuário real. As etapas 6.2 em
 ## Incremento da Etapa 6.2
 
 Veja [catálogo de escopos](etapa-6-escopos.md) para o candidato SQL e o ensaio de isolamento no PostgreSQL descartável. Ainda não altera a autorização dos módulos nem as migrações existentes.
+
+## Estado consolidado da Etapa 6
+
+Os incrementos 6.2–6.7 já possuem propostas, interfaces demonstrativas e ensaios automatizados; as pendências acima descrevem o estado inicial. A integração e ativação reais continuam pendentes. Consulte o [checklist de homologação](etapa-6-homologacao.md) para evidências e portões de liberação. Não aplicar propostas em produção.
