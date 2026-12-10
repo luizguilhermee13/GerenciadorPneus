@@ -104,7 +104,7 @@ function Escopos({ perfil, ambiente }) {
 export default function Etapa6Preview() {
   const [perfil, setPerfil] = useState("consulta");
   const [ambiente] = useState(criarAmbienteEscoposDemo);
-  return <div className="fleet-dashboard">
+  return <div className="fleet-dashboard fleet-etapa6">
     <div className="fleet-toolbar"><div><h1>Gestão de acessos e escopos</h1><p>Etapa 6 · Demonstração isolada</p></div></div>
     <p className="fleet-warning">Dados fictícios. Alterações de vínculos, fichas, medições, ajustes e pagamentos ficam apenas na memória desta área e são descartadas ao sair da tela ou recarregar. A troca de identidade não altera a sessão real nem concede acesso às telas antigas. Não há conexão ao Supabase.</p>
     <section className="fleet-panel fleet-filters">

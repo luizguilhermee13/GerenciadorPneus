@@ -30,6 +30,24 @@ jobs:
       - run: node --test tests/importacao.test.mjs tests/permissoes.test.mjs tests/escopos-frontend.test.mjs
       - run: npm run build
       - run: npm run build -- --mode estoque-preview
+      - name: Instalar navegador de homologação
+        run: |
+          npm install --prefix "$RUNNER_TEMP/frota-browser" --no-save --no-package-lock playwright@1.56.1
+          "$RUNNER_TEMP/frota-browser/node_modules/.bin/playwright" install --with-deps chromium
+      - name: Testar fluxos integrados no preview desktop e mobile
+        env:
+          FROTA_BROWSER_PREFIX: ${{ runner.temp }}/frota-browser
+          FROTA_PREVIEW_URL: http://127.0.0.1:4173
+        run: |
+          npm run preview -- --host 127.0.0.1 --port 4173 --strictPort > "$RUNNER_TEMP/frota-preview.log" 2>&1 &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true; cat "$RUNNER_TEMP/frota-preview.log"' EXIT
+          for i in {1..30}; do
+            if curl --fail --silent http://127.0.0.1:4173/etapa-6 > /dev/null; then break; fi
+            sleep 1
+          done
+          curl --fail --silent http://127.0.0.1:4173/etapa-6 > /dev/null
+          node --test tests/preview-navegador.test.mjs
       - name: Validar permissões e gravações no banco descartável
         run: |
           psql -h 127.0.0.1 -U postgres -v ON_ERROR_STOP=1 \

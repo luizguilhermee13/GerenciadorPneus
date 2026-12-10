@@ -83,3 +83,18 @@
 .fleet-skip-link:focus { transform: none; }
 .fleet-shell :is(a, button, input, select, summary):focus-visible { outline: 2px solid #2563eb; outline-offset: 3px; }
 @media (prefers-reduced-motion: reduce) { .fleet-sidebar { transition: none; } }
+
+/* Contenção das interfaces demonstrativas: as tabelas rolam dentro do painel. */
+.fleet-etapa6 { grid-template-columns:minmax(0,1fr); min-width:0; }
+.fleet-etapa6 .fleet-scroll { min-width:0; max-width:100%; }
+.fleet-etapa6 .fleet-filters label,.fleet-etapa6 .fleet-form label { min-width:0; max-width:100%; }
+.fleet-etapa6 .fleet-filters select,.fleet-etapa6 .fleet-form select { min-width:0; width:100%; }
+.fleet-etapa6 .fleet-form { grid-template-columns:repeat(auto-fit,minmax(min(190px,100%),1fr)); }
+.fleet-etapa6 .fleet-kpis { grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr)); }
+.fleet-etapa6 .fleet-toolbar > div { min-width:0; overflow-wrap:anywhere; }
+.fleet-etapa6 .fleet-form-full { min-width:0; overflow-wrap:anywhere; }
+.fleet-etapa6 :is(.fleet-secondary,.fleet-action) { max-width:100%; white-space:normal; }
+@media (max-width:480px) {
+  .fleet-etapa6 .fleet-filters label { flex:1 1 100%; }
+  .fleet-etapa6 .fleet-kpis { grid-template-columns:repeat(auto-fit,minmax(min(130px,100%),1fr)); }
+}

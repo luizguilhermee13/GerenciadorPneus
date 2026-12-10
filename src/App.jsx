@@ -10,7 +10,7 @@ const preview = import.meta.env.VITE_ESTOQUE_PREVIEW;
 const rotasPreview = new Set(["/", "/estoque", "/estoque/localizacoes", "/estoque/registros", "/estoque/resumo", "/sulcos", "/sulcos/resumo", "/pneus/busca", "/carros", "/movimentacoes", "/calibragem", "/sucateamento", "/custos", "/importacoes", "/relatorios", "/reformadora", "/reformadora/enviar", "/reformadora/atualizar", "/reformadora/historico"]);
 
 const AppRoutes = lazy(() => import("./pages/router/routes"));
-const Etapa6Preview = lazy(() => import("./pages/Etapa6/Etapa6Preview"));
+const Etapa6Preview = preview ? lazy(() => import("./pages/Etapa6/Etapa6Preview")) : null;
 
 const secoes = [
   ["Gestão", [
@@ -80,7 +80,7 @@ function Layout({ operador, sair, saindo, erro }) {
         <main id="conteudo" className="fleet-main">
           {erro && <p role="alert" className="fleet-error">{erro}</p>}
           <Suspense fallback={<p role="status">Carregando módulos…</p>}>
-            {preview && <p className="fleet-warning">Preview das Etapas 1 a 5 · Dados fictícios. Alterações são descartadas ao recarregar a página.</p>}
+            {preview && <p className="fleet-warning">Preview das Etapas 1 a 6 · Dados fictícios. Alterações são descartadas ao recarregar a página.</p>}
             {preview && pathname === "/etapa-6" ? <Etapa6Preview /> : preview && !rotasPreview.has(pathname) && !/^\/(carros|pneus\/rastreio)\/[^/]+$/.test(pathname)
               ? <p className="fleet-panel">Esta tela está fora deste preview. Use Visão geral ou Estoque e inventário.</p>
               : <AppRoutes operador={operador} />}
@@ -120,7 +120,7 @@ export default function App() {
   if (sessao === undefined) return <p className="fleet-signin" role="status">Verificando sessão…</p>;
   if (!sessao && preview) return <main className="fleet-signin">
     <section className="fleet-panel fleet-signin-form">
-      <h1>Preview das Etapas 1 a 5</h1>
+      <h1>Preview das Etapas 1 a 6</h1>
       <p className="fleet-muted">Dados fictícios. Escolha um perfil para testar.</p>
       <div className="stock-actions stock-offset">
         <button className="fleet-action" onClick={() => supabase.auth.entrarPreview("operador")}>Entrar como operador</button>
