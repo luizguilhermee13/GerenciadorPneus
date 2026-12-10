@@ -45,7 +45,9 @@ do $$ begin
 end $$;
 set local role authenticated;
 set local request.jwt.claims='{"sub":"a6940000-0000-4000-8000-000000000001","app_metadata":{"frota_operador":true}}';
-do $$ declare a uuid; b uuid; l jsonb; begin
+do $ declare a uuid; b uuid; l jsonb; begin
+ if current_date is distinct from (now() at time zone 'America/Sao_Paulo')::date then raise exception 'Data civil da fixture diverge do dia operacional.'; end if;
+ begin perform public.enviar_coleta_escopo('a6940000-0000-4000-8000-000000000031','027',99401,99401,'E6-994',(now() at time zone 'America/Sao_Paulo')::date+1,'[{"fogo":"99401","motivo":"REFORMA"}]'::jsonb); raise exception 'Data futura aceita'; exception when invalid_parameter_value then null; end;
  begin perform public.enviar_coleta_escopo('a6940000-0000-4000-8000-000000000031','027',99401,99402,'E6-994',current_date,'[{"fogo":"99401","motivo":"REFORMA"},{"fogo":"99402","motivo":"CONSERTO"}]'::jsonb); raise exception 'Reformadora alheia'; exception when insufficient_privilege then null; end;
  begin perform public.enviar_coleta_escopo('a6940000-0000-4000-8000-000000000031','027',99401,99401,'E6-994',current_date,'[{"fogo":"99401","motivo":"REFORMA"},{"fogo":"99403","motivo":"CONSERTO"}]'::jsonb); raise exception 'Lote misto aceito'; exception when insufficient_privilege then null; end;
  begin perform public.enviar_coleta_escopo('a6940000-0000-4000-8000-000000000031','027',99401,99401,'E6-994',current_date,'[{"fogo":"99401","motivo":"REFORMA"},{"fogo":"99401","motivo":"REFORMA"}]'::jsonb); raise exception 'Duplicidade aceita'; exception when invalid_parameter_value then null; end;

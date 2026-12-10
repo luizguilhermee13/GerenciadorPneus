@@ -3,6 +3,10 @@ on: [pull_request]
 jobs:
   validar:
     runs-on: ubuntu-latest
+    # Datas civis dos testes devem acompanhar o dia operacional brasileiro.
+    # PGOPTIONS vale para cada conexão psql, inclusive testes concorrentes.
+    env:
+      PGOPTIONS: '-c timezone=America/Sao_Paulo'
     services:
       postgres:
         image: postgres:16-alpine
