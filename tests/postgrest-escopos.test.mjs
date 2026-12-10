@@ -11,6 +11,8 @@ import { decidirSucataEscopo,consultarSucatasDemo } from "../src/services/sucata
 import { solicitarCorrecaoEscopo,decidirCorrecaoEscopo,consultarCorrecoesDemo,consultarMedicoesEscopo } from "../src/services/correcoesEscopo.js";
 import { solicitarAjusteEscopo,decidirAjusteEscopo,consultarAjustesDemo,listarAjustesEscopo } from "../src/services/ajustesEscopo.js";
 
+import { transferirPneuEscopo,listarTransferenciasEscopo,enviarColetaEscopo,retornarColetaEscopo,importarLoteEscopo,reverterLoteEscopo } from "../src/services/logisticaEscopo.js";
+
 // Testa a Data API real do PostgREST com JWTs sintéticos, sem Auth hospedado.
 const base=process.env.FROTA_HTTP_TEST_URL;
 const secret=process.env.FROTA_HTTP_JWT_SECRET;
@@ -181,6 +183,82 @@ test("Data API: JWT, contratos reais, operações, estorno e revogação",{timeo
   assert.equal(ok(await rpc(ajOp,"estimar_estoque_escopo",estArgs)).find(s=>s.categoria==="Novos").sistema,0);
   await assert.rejects(consultarAjustesDemo(cliente(ajOp),chaveAj));
   console.log("Contratos HTTP operacionais: sucata, calibragem e ajustes conferidos.");
+
+
+  // Transferência entre garagens, com o mesmo código de empresa.
+  const chaveDestino=chaveEscopo({empresa:"027",garagem_id:99502});
+  const tr={id:randomUUID(),destino:99501,fogo:"99503",motivo:"Transferência HTTP"};
+  await assert.rejects(transferirPneuEscopo(cliente(op2),chaveDestino,tr));
+  await transferirPneuEscopo(cliente(op),chaveDestino,tr);
+  await transferirPneuEscopo(cliente(op),chaveDestino,tr);
+  await assert.rejects(transferirPneuEscopo(cliente(op),chaveDestino,{...tr,id:randomUUID()}));
+  assert.ok(!(await consultarEscopo(cliente(op),chaveDestino,"pneus")).some(p=>p.fogo==="99503"));
+  assert.ok((await consultarEscopo(cliente(op),chave,"pneus")).some(p=>p.fogo==="99503"));
+  const saidas=await listarTransferenciasEscopo(cliente(op),chaveDestino);
+  const entradas=await listarTransferenciasEscopo(cliente(op2),chave);
+  assert.equal(saidas.filter(t=>t.transferencia_id===tr.id&&t.lado==="saida").length,1);
+  assert.equal(entradas.filter(t=>t.transferencia_id===tr.id&&t.lado==="entrada").length,1);
+  assert.ok(entradas.every(t=>!Object.hasOwn(t,"origem")&&!Object.hasOwn(t,"destino")));
+  await assert.rejects(listarTransferenciasEscopo(cliente(op2),chaveDestino));
+
+  // Reformadora: lote com pneu indisponível deve falhar atomicamente.
+  const envio={id:randomUUID(),reformadora:99501,nota:"HTTP-99503",data:hojeOperacional(),linhas:[{fogo:"99503",motivo:"CONSERTO"}]};
+  const ruim={...envio,id:randomUUID(),linhas:[...envio.linhas,{fogo:"99504",motivo:"REFORMA"}]};
+  await assert.rejects(enviarColetaEscopo(cliente(op),chave,ruim));
+  assert.deepEqual(ok(await http("/coletas?select=id&id=eq."+ruim.id,op)),[]);
+  assert.equal((await consultarEscopo(cliente(op),chave,"pneus")).find(p=>p.fogo==="99503").posicao,"ESTOQUE");
+  await assert.rejects(enviarColetaEscopo(cliente(sup),chave,envio));
+  await assert.rejects(enviarColetaEscopo(cliente(op),chave,{...envio,linhas:[{...envio.linhas[0],preco:100}]}));
+  await enviarColetaEscopo(cliente(op),chave,envio);
+  await enviarColetaEscopo(cliente(op),chave,envio);
+  const itens=ok(await http("/itens_coleta?select=id,numero_fogo,status_item&id_coleta=eq."+envio.id,op));
+  assert.equal(itens.length,1);
+  assert.equal(itens[0].status_item,"NA REFORMADORA");
+  assert.equal((await consultarEscopo(cliente(op),chave,"pneus")).find(p=>p.fogo==="99503").situacao,"NA REFORMADORA");
+  negado(await http("/itens_coleta?select=valor_reforma&id_coleta=eq."+envio.id,op));
+  assert.deepEqual(ok(await http("/coletas?select=id&id=eq."+envio.id,sem)),[]);
+  const retorno={id:randomUUID(),coleta:envio.id,data:envio.data,linhas:[{id:itens[0].id,sulco:10}]};
+  await assert.rejects(retornarColetaEscopo(cliente(sup),chave,retorno));
+  await retornarColetaEscopo(cliente(op),chave,retorno);
+  await retornarColetaEscopo(cliente(op),chave,retorno);
+  await assert.rejects(retornarColetaEscopo(cliente(op),chave,{...retorno,id:randomUUID()}));
+  assert.equal(ok(await http("/coletas?select=status&id=eq."+envio.id,op))[0].status,"FINALIZADA");
+  const devolvido=(await consultarEscopo(cliente(op),chave,"pneus")).find(p=>p.fogo==="99503");
+  assert.equal(devolvido.posicao,"ESTOQUE");
+  assert.equal(devolvido.sulco,10);
+  assert.equal(devolvido.vida,"NOVO");
+  // Devolver à garagem de origem preserva o controle positivo de revogação.
+  const volta={id:randomUUID(),destino:99502,fogo:"99503",motivo:"Retorno ao estoque HTTP"};
+  await assert.rejects(transferirPneuEscopo(cliente(op2),chave,volta));
+  await transferirPneuEscopo(cliente(op),chave,volta);
+  assert.ok((await consultarEscopo(cliente(op),chaveDestino,"pneus")).some(p=>p.fogo==="99503"));
+
+  // Importação: preservar zeros à esquerda e testar rollback de lote misto.
+  const linhaNova={empresa:"027",fogo:"099501",dot:"0010",vida:"NOVO",medida:"275/80R22,5"};
+  const lote={id:randomUUID(),tipo:"pneus",arquivo:"ensaio-http.csv",linhas:[linhaNova]};
+  const misto={...lote,id:randomUUID(),linhas:[linhaNova,{...linhaNova,empresa:"27",fogo:"099502"}]};
+  await assert.rejects(importarLoteEscopo(cliente(op),chave,misto));
+  negado(await rpc(op,"importar_lote_frota_escopo",{...par,p_id:misto.id,p_tipo:misto.tipo,p_arquivo:misto.arquivo,p_linhas:misto.linhas}));
+  assert.ok(!(await consultarEscopo(cliente(op),chave,"pneus")).some(p=>p.fogo===linhaNova.fogo));
+  await importarLoteEscopo(cliente(op),chave,lote);
+  await importarLoteEscopo(cliente(op),chave,lote);
+  await assert.rejects(importarLoteEscopo(cliente(op),chave,{...lote,id:randomUUID()}));
+  assert.ok((await consultarEscopo(cliente(op),chave,"pneus")).some(p=>p.fogo==="099501"&&p.uid==="027-099501"));
+  const historicoLote=ok(await http("/frota_importacoes?select=id,tipo,arquivo,quantidade&id=eq."+lote.id,op));
+  assert.deepEqual(historicoLote,[{id:lote.id,tipo:"pneus",arquivo:lote.arquivo,quantidade:1}]);
+  negado(await http("/frota_importacoes?select=assinatura&id=eq."+lote.id,op));
+  assert.deepEqual(ok(await http("/frota_importacoes?select=id&id=eq."+lote.id,sem)),[]);
+  const reversao={id:lote.id,motivo:"Cadastro fictício incorreto"};
+  await assert.rejects(reverterLoteEscopo(cliente(op),chave,reversao));
+  await reverterLoteEscopo(cliente(sup),chave,reversao);
+  await reverterLoteEscopo(cliente(sup),chave,reversao);
+  assert.ok(!(await consultarEscopo(cliente(op),chave,"pneus")).some(p=>p.fogo==="099501"));
+  assert.equal(ok(await http("/frota_importacoes?select=id&id=eq."+lote.id,op)).length,1);
+  await assert.rejects(importarLoteEscopo(cliente(op),chave,lote));
+  await assert.rejects(importarLoteEscopo(cliente(op),chave,{...lote,id:randomUUID()}));
+  const trilhaImportacao=ok(await rpc(adm,"consultar_auditoria_frota_escopo",{...par,p_modulo:"importacao"}));
+  assert.equal(trilhaImportacao.filter(r=>r.chave.includes(lote.id)).length,2);
+  console.log("Contratos HTTP: transferências, reformadora e importações conferidos.");
 
   // Revogação pela RPC administrativa, não por alteração manual do banco.
   const alvo=vinculos.find(v=>v.empresa==="027"&&v.garagem_id===99501);
