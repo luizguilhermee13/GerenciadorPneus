@@ -3,10 +3,13 @@ import { podeConsultar, perfisEditaveis, validarAlteracaoVinculo } from "../serv
 import { acoesFicha, validarDecisaoSucata } from "../services/sucatasEscopo.js";
 import { criarCorrecoesDemo } from "./correcoesDemo.js";
 import { criarAjustesDemo } from "./ajustesDemo.js";
+import { criarEstornosDemo } from "./estornosDemo.js";
 
 export const perfisDemo = Object.freeze(["administrador", "supervisor", "operador", "financeiro", "consulta"]);
+export const identidadesDemo = Object.freeze([...perfisDemo,"financeiro2"]);
 const nomes = { administrador: "Administrador", supervisor: "Supervisor", operador: "Operador", financeiro: "Financeiro", consulta: "Consulta" };
 export const nomePerfil = perfil => nomes[perfil] ?? "Sem perfil";
+export const nomeIdentidade = identidade => identidade==="financeiro2" ? "Financeiro 2" : nomePerfil(identidade);
 const vinculo = (empresa, garagem_id, perfil) => ({ empresa, garagem_id, perfil, revisao: 1 });
 const dados = [
   { empresa: "027", garagem_id: 1, fogo: "00001", vida: "NOVO", posicao: "ESTOQUE", sulco: 14, situacao: "DISPONÍVEL" },
@@ -21,7 +24,7 @@ const falha = () => ({ data: null, error: { code: "42501", message: "Acesso não
 const resposta = data => ({ data: structuredClone(data), error: null });
 
 // As identidades são estáveis entre escopos; papel não é a identidade.
-export const usuarioDemo = perfil => "00000000-0000-4000-8000-" + String(perfisDemo.indexOf(perfil) + 1).padStart(12, "0");
+export const usuarioDemo = perfil => "00000000-0000-4000-8000-" + String(perfil==="financeiro2"?8:perfisDemo.indexOf(perfil) + 1).padStart(12, "0");
 const pares = [["027", 1], ["027", 2], ["27", 1]];
 export function criarAmbienteEscoposDemo() {
   const linhas = pares.flatMap(([empresa, garagem_id]) => [
@@ -32,6 +35,7 @@ export function criarAmbienteEscoposDemo() {
         : p === "administrador" && empresa === "27" ? "administrador" : "consulta",
       ativo: true, revisao: 1, habilitado: true,
     })),
+    { empresa, garagem_id, usuario: usuarioDemo("financeiro2"), perfil: empresa==="027"?"financeiro":"consulta", ativo: true, revisao: 1, habilitado: true },
     { empresa, garagem_id, usuario: "00000000-0000-4000-8000-000000000006", perfil: null, ativo: false, revisao: 0, habilitado: true },
     { empresa, garagem_id, usuario: "00000000-0000-4000-8000-000000000007", perfil: "operador", ativo: true, revisao: 1, habilitado: false },
   ]);
@@ -46,9 +50,10 @@ export function criarAmbienteEscoposDemo() {
   }));
   const rpcCorrecoes = criarCorrecoesDemo(pneus,eventos);
   const ajustesDemo = criarAjustesDemo(pneus,eventos,fichas);
+  const rpcEstornos = criarEstornosDemo(eventos,usuarioDemo("financeiro"));
   return {
     criarCliente(identidade) {
-      const usuario = perfisDemo.includes(identidade) ? usuarioDemo(identidade) : null;
+      const usuario = identidadesDemo.includes(identidade) ? usuarioDemo(identidade) : null;
       return {
         async rpc(nome, args = {}) {
           const vinculos = linhas.filter(r => r.usuario === usuario && r.ativo && r.revisao > 0)
@@ -56,6 +61,8 @@ export function criarAmbienteEscoposDemo() {
           if (nome === "meus_vinculos_frota") return resposta(vinculos);
           const v = vinculos.find(v => v.empresa === args.p_empresa && v.garagem_id === args.p_garagem_id);
           if (!v) return falha();
+          const estorno = rpcEstornos(nome,args,v,usuario);
+          if (estorno !== undefined) return estorno;
           const correcao = rpcCorrecoes(nome,args,v,usuario);
           if (correcao !== undefined) return correcao;
           const ajuste = ajustesDemo.rpc(nome,args,v,usuario);
@@ -64,9 +71,6 @@ export function criarAmbienteEscoposDemo() {
           const mesmoPar = r => r.empresa === v.empresa && r.garagem_id === v.garagem_id;
           if (nome === "relatorio_pneus_escopo" && podeConsultar(v, "operacao.ler")) {
             return resposta(paginar(pneus.filter(mesmoPar).map(p => ({ ...p, uid: v.empresa + "-" + p.fogo }))));
-          }
-          if (nome === "resumo_financeiro_escopo" && podeConsultar(v, "financeiro.ler")) {
-            return resposta(v.garagem_id === 1 ? { mes: 3500, aberto: 1200 } : { mes: 900, aberto: 300 });
           }
           if (nome === "listar_usuarios_frota_escopo" && podeConsultar(v, "acessos.ler")) {
             return resposta(paginar(linhas.filter(mesmoPar).map(({ usuario, perfil, ativo, revisao, habilitado }) => ({ usuario, perfil, ativo, revisao, habilitado }))));

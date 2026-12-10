@@ -27,7 +27,7 @@ test("consultas segregam os cinco perfis e não misturam empresas com mesmo fogo
   if (p==="financeiro") assert.equal((await consultarEscopo(c,chave("027",1),"financeiro")).aberto,1200);
   else await assert.rejects(consultarEscopo(c,chave("027",1),"financeiro"));
   if(p==="administrador") {
-   assert.equal((await consultarEscopo(c,chave("027",1),"usuarios")).length,7);
+   assert.equal((await consultarEscopo(c,chave("027",1),"usuarios")).length,8);
    assert.equal((await consultarEscopo(c,chave("027",1),"auditoria")).length,1);
   } else await assert.rejects(consultarEscopo(c,chave("027",1),"auditoria"));
   await assert.rejects(consultarEscopo(c,chave("27",2),"pneus"));
@@ -224,4 +224,50 @@ test("ajustes: autoaprovação após mudança de perfil e revogação",async()=>
  await alterarVinculoEscopo(a,par,{...pedido,id:id(603),usuario:usuarioDemo("supervisor"),perfil:"supervisor",ativo:false});
  await assert.rejects(decidirAjusteEscopo(s,par,dec));
  assert.equal((await consultarAjustesDemo(o,par)).ajustes[0].estado,"pendente");
+});
+
+test("estornos: rejeição, aprovação independente, reabertura e nova quitação",async()=>{
+ const {consultarEstornosDemo,solicitarEstornoEscopo,decidirEstornoEscopo,pagarParcelaEscopo,hojeOperacional}=await import("../src/services/estornosEscopo.js");
+ const ambiente=criarAmbienteEscoposDemo(),f=ambiente.criarCliente("financeiro"),g=ambiente.criarCliente("financeiro2"),a=ambiente.criarCliente("administrador"),o=ambiente.criarCliente("operador");
+ const inicial=await consultarEstornosDemo(f,par),p=inicial.pagamentos[0];
+ const req={id:id(701),pagamento:p.pagamento_id,motivo:"Quitação incorreta"};
+ await solicitarEstornoEscopo(f,par,req);await solicitarEstornoEscopo(f,par,req);
+ await assert.rejects(solicitarEstornoEscopo(g,par,{...req,id:id(702)}));
+ await assert.rejects(solicitarEstornoEscopo(o,par,req));
+ await assert.rejects(decidirEstornoEscopo(f,par,{id:req.id,aprovar:true,justificativa:"Conferido"}));
+ await assert.rejects(decidirEstornoEscopo(g,chave("027",2),{id:req.id,aprovar:true,justificativa:"Conferido"}));
+ await decidirEstornoEscopo(g,par,{id:req.id,aprovar:false,justificativa:"Rever comprovante"});
+ assert.equal((await consultarEscopo(f,par,"financeiro")).aberto,1200);
+ const req2={...req,id:id(703)};
+ await solicitarEstornoEscopo(f,par,req2);
+ const dec={id:req2.id,aprovar:true,justificativa:"Conferido"};
+ await decidirEstornoEscopo(g,par,dec);await decidirEstornoEscopo(g,par,dec);
+ await assert.rejects(decidirEstornoEscopo(g,par,{...dec,aprovar:false}));
+ const atual=await consultarEstornosDemo(f,par);
+ assert.equal(atual.resumo.aberto,3500);assert.equal(atual.resumo.mes,3500);
+ assert.equal(atual.pagamentos.length,0);
+ assert.equal(atual.estornos.find(r=>r.id===req2.id).antes.pago_por,usuarioDemo("financeiro"));
+ assert.equal(atual.estornos.find(r=>r.id===req2.id).depois.pago_em,null);
+ await assert.rejects(solicitarEstornoEscopo(f,par,{...req,id:id(704)}));
+ const quit={id:id(705),parcela:p.parcela_id,data:hojeOperacional()};
+ await pagarParcelaEscopo(f,par,quit);await pagarParcelaEscopo(f,par,quit);
+ assert.equal((await consultarEscopo(f,par,"financeiro")).aberto,1200);
+ assert.equal((await consultarEstornosDemo(f,par)).pagamentos[0].pagamento_id,quit.id);
+ assert.equal((await consultarEscopo(a,par,"auditoria")).filter(e=>e.modulo==="financeiro").length,5);
+ await assert.rejects(consultarEstornosDemo(a,par));
+ await assert.rejects(consultarEstornosDemo(o,par));
+ assert.equal((await consultarEscopo(g,chave("027",2),"financeiro")).aberto,300);
+});
+test("estorno solicitado por outro usuário exige decisor distinto do pagador e solicitante",async()=>{
+ const {consultarEstornosDemo,solicitarEstornoEscopo,decidirEstornoEscopo}=await import("../src/services/estornosEscopo.js");
+ const ambiente=criarAmbienteEscoposDemo(),f=ambiente.criarCliente("financeiro"),g=ambiente.criarCliente("financeiro2"),a=ambiente.criarCliente("administrador"),o=ambiente.criarCliente("operador");
+ const p=(await consultarEstornosDemo(g,par)).pagamentos[0];
+ const req={id:id(801),pagamento:p.pagamento_id,motivo:"Revisão"};
+ await solicitarEstornoEscopo(g,par,req);
+ const dec={id:req.id,aprovar:true,justificativa:"Verificado"};
+ await assert.rejects(decidirEstornoEscopo(f,par,dec));
+ await assert.rejects(decidirEstornoEscopo(g,par,dec));
+ await alterarVinculoEscopo(a,par,{...pedido,id:id(802),perfil:"financeiro"});
+ await decidirEstornoEscopo(o,par,dec);
+ assert.equal((await consultarEscopo(f,par,"financeiro")).aberto,3500);
 });

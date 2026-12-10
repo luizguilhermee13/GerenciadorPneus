@@ -1,10 +1,10 @@
 import { useRef, useState } from "react";
 import { alterarVinculoEscopo, perfisEditaveis, podeEditarVinculo } from "../../services/escopos.js";
-import { nomePerfil, perfisDemo, usuarioDemo } from "../../preview/escoposDemo.js";
+import { nomePerfil, identidadesDemo, nomeIdentidade, usuarioDemo } from "../../preview/escoposDemo.js";
 
 function nomeUsuario(id) {
-  const identidade = perfisDemo.find(p => usuarioDemo(p) === id);
-  if (identidade) return nomePerfil(identidade) + " demo";
+  const identidade = identidadesDemo.find(p => usuarioDemo(p) === id);
+  if (identidade) return nomeIdentidade(identidade) + " demo";
   return id.endsWith("000006") ? "Conta habilitada sem perfil" : id.endsWith("000007") ? "Operador legado" : id;
 }
 
