@@ -4,11 +4,13 @@ import { criarAmbienteEscoposDemo, nomePerfil, perfisDemo } from "../../preview/
 import GestaoVinculos from "./GestaoVinculos.jsx";
 import SucatasEscopo from "./SucatasEscopo.jsx";
 import CorrecoesEscopo from "./CorrecoesEscopo.jsx";
+import AjustesEscopo from "./AjustesEscopo.jsx";
 
 const modulos = [
   ["pneus", "Pneus no escopo", "operacao.ler"],
   ["sucatas", "Aprovações de sucateamento", "operacao.ler"],
   ["correcoes", "Correções de medições", "operacao.ler"],
+  ["ajustes", "Ajustes de estoque", "estoque.solicitar_ajuste"],
   ["financeiro", "Resumo financeiro", "financeiro.ler"],
   ["usuarios", "Usuários e vínculos", "acessos.ler"],
   ["auditoria", "Auditoria", "auditoria.ler"],
@@ -41,8 +43,8 @@ function Dados({ cliente, chave, modulo, identidade }) {
     <div className="fleet-kpi"><span>Lançamentos do mês</span><strong>{moeda(data.mes)}</strong></div>
     <div className="fleet-kpi"><span>Parcelas em aberto</span><strong>{moeda(data.aberto)}</strong></div>
   </div>;
-  if (modulo === "pneus") return <Tabela colunas={["Empresa", "Nº de fogo", "Vida", "Posição", "Sulco (mm)", "Situação"]}
-    linhas={data.map(p => [p.empresa, p.fogo, p.vida, p.posicao, p.sulco, p.situacao])} />;
+  if (modulo === "pneus") return <Tabela colunas={["Empresa", "Nº de fogo", "Vida", "Posição", "Localização", "Sulco (mm)", "Situação"]}
+    linhas={data.map(p => [p.empresa, p.fogo, p.vida, p.posicao, p.localizacao, p.sulco, p.situacao])} />;
   if (modulo === "usuarios") return <>
     {mensagem && <p role="status" className="fleet-muted">{mensagem}</p>}
     <GestaoVinculos cliente={cliente} chave={chave} identidade={identidade} data={data} atualizar={salvo => {
@@ -70,7 +72,7 @@ function Escopos({ perfil, ambiente }) {
   if (!estado) return <p role="status">Carregando vínculos…</p>;
   if (estado.erro) return <p className="fleet-error" role="alert">Não foi possível carregar vínculos.</p>;
   const vinculo = escopoSelecionado(estado.vinculos, chave);
-  const disponiveis = modulos.filter(([, , acao]) => podeConsultar(vinculo, acao));
+  const disponiveis = modulos.filter(([id, , acao]) => podeConsultar(vinculo, acao) || (id === "ajustes" && podeConsultar(vinculo, "estoque.aprovar_ajuste")));
   const selecionado = disponiveis.find(([id]) => id === modulo)?.[0] ?? disponiveis[0]?.[0];
   return <>
     <section className="fleet-panel fleet-filters">
@@ -91,7 +93,7 @@ function Escopos({ perfil, ambiente }) {
           aria-pressed={id === selecionado} onClick={() => setModulo(id)}>{titulo}</button>)}
       </div>
       <div className="stock-offset">
-        {selecionado === "correcoes" ? <CorrecoesEscopo key={chave} cliente={cliente} chave={chave} identidade={perfil} /> : selecionado === "sucatas" ? <SucatasEscopo key={chave} cliente={cliente} chave={chave} identidade={perfil} /> : selecionado ? <Dados key={JSON.stringify([chave, selecionado])} cliente={cliente} chave={chave} modulo={selecionado} identidade={perfil} />
+        {selecionado === "ajustes" ? <AjustesEscopo key={chave} cliente={cliente} chave={chave} identidade={perfil} /> : selecionado === "correcoes" ? <CorrecoesEscopo key={chave} cliente={cliente} chave={chave} identidade={perfil} /> : selecionado === "sucatas" ? <SucatasEscopo key={chave} cliente={cliente} chave={chave} identidade={perfil} /> : selecionado ? <Dados key={JSON.stringify([chave, selecionado])} cliente={cliente} chave={chave} modulo={selecionado} identidade={perfil} />
           : <p>Nenhuma consulta disponível para este perfil.</p>}
       </div>
     </section>}
@@ -102,7 +104,7 @@ export default function Etapa6Preview() {
   const [ambiente] = useState(criarAmbienteEscoposDemo);
   return <div className="fleet-dashboard">
     <div className="fleet-toolbar"><div><h1>Gestão de acessos e escopos</h1><p>Etapa 6 · Demonstração isolada</p></div></div>
-    <p className="fleet-warning">Dados fictícios. Alterações de vínculos, fichas e medições ficam apenas na memória desta área e são descartadas ao sair da tela ou recarregar. A troca de identidade não altera a sessão real nem concede acesso às telas antigas. Não há conexão ao Supabase.</p>
+    <p className="fleet-warning">Dados fictícios. Alterações de vínculos, fichas, medições e ajustes ficam apenas na memória desta área e são descartadas ao sair da tela ou recarregar. A troca de identidade não altera a sessão real nem concede acesso às telas antigas. Não há conexão ao Supabase.</p>
     <section className="fleet-panel fleet-filters">
       <label>Identidade de teste
         <select value={perfil} onChange={e => setPerfil(e.target.value)}>

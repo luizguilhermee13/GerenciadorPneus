@@ -2,6 +2,7 @@
 import { podeConsultar, perfisEditaveis, validarAlteracaoVinculo } from "../services/escopos.js";
 import { acoesFicha, validarDecisaoSucata } from "../services/sucatasEscopo.js";
 import { criarCorrecoesDemo } from "./correcoesDemo.js";
+import { criarAjustesDemo } from "./ajustesDemo.js";
 
 export const perfisDemo = Object.freeze(["administrador", "supervisor", "operador", "financeiro", "consulta"]);
 const nomes = { administrador: "Administrador", supervisor: "Supervisor", operador: "Operador", financeiro: "Financeiro", consulta: "Consulta" };
@@ -11,6 +12,8 @@ const dados = [
   { empresa: "027", garagem_id: 1, fogo: "00001", vida: "NOVO", posicao: "ESTOQUE", sulco: 14, situacao: "DISPONÍVEL" },
   { empresa: "027", garagem_id: 1, fogo: "00003", vida: "R1", posicao: "DD", sulco: 8, situacao: "MONTADO" },
   { empresa: "027", garagem_id: 1, fogo: "00004", vida: "R2", posicao: "DE", sulco: 6, situacao: "MONTADO" },
+  { empresa: "027", garagem_id: 1, fogo: "00005", vida: "NOVO", posicao: null, localizacao: "PRATELEIRA A", medida: "275/80R22,5", sulco: 14, situacao: "DISPONÍVEL" },
+  { empresa: "027", garagem_id: 1, fogo: "00006", vida: "NOVO", posicao: null, localizacao: "PRATELEIRA A", medida: "275/80R22,5", sulco: 14, situacao: "DISPONÍVEL" },
   { empresa: "027", garagem_id: 2, fogo: "00002", vida: "R1", posicao: "DE", sulco: 8, situacao: "MONTADO" },
   { empresa: "27", garagem_id: 1, fogo: "00001", vida: "R2", posicao: "ESTOQUE", sulco: 5, situacao: "PARA REFORMAR" },
 ];
@@ -42,6 +45,7 @@ export function criarAmbienteEscoposDemo() {
     empresa, garagem_id, ocorrido_em: "2026-12-01T12:00:00Z", responsavel: usuarioDemo("administrador"), origem_responsavel: "usuario",
   }));
   const rpcCorrecoes = criarCorrecoesDemo(pneus,eventos);
+  const ajustesDemo = criarAjustesDemo(pneus,eventos,fichas);
   return {
     criarCliente(identidade) {
       const usuario = perfisDemo.includes(identidade) ? usuarioDemo(identidade) : null;
@@ -54,6 +58,8 @@ export function criarAmbienteEscoposDemo() {
           if (!v) return falha();
           const correcao = rpcCorrecoes(nome,args,v,usuario);
           if (correcao !== undefined) return correcao;
+          const ajuste = ajustesDemo.rpc(nome,args,v,usuario);
+          if (ajuste !== undefined) return ajuste;
           const paginar = itens => itens.slice(args.p_offset ?? 0, (args.p_offset ?? 0) + (args.p_limite ?? 20));
           const mesmoPar = r => r.empresa === v.empresa && r.garagem_id === v.garagem_id;
           if (nome === "relatorio_pneus_escopo" && podeConsultar(v, "operacao.ler")) {
@@ -72,7 +78,7 @@ export function criarAmbienteEscoposDemo() {
             const fila=fichas.filter(mesmoPar);
             return resposta({fichas:fila,motivos:motivosSucata,
               elegiveis:pneus.filter(p=>mesmoPar(p) && p.posicao==="ESTOQUE" && !["SUCATA","NA REFORMADORA"].includes(p.situacao)
-                && !fila.some(f=>f.fogo===p.fogo && !["rejeitado","cancelado"].includes(f.estado)))});
+                && !ajustesDemo.pendente(v,p.fogo) && !fila.some(f=>f.fogo===p.fogo && !["rejeitado","cancelado"].includes(f.estado)))});
           }
           if (nome === "registrar_sucata_pneu_decisao_escopo") {
             let p;
@@ -88,7 +94,7 @@ export function criarAmbienteEscoposDemo() {
             if(!pneu) return falha();
             let ficha=fichas.find(x=>mesmoPar(x)&&x.fogo===p.fogo&&!["rejeitado","cancelado"].includes(x.estado));
             if(p.acao==="analise"){
-              if(ficha || pneu.posicao!=="ESTOQUE" || ["SUCATA","NA REFORMADORA"].includes(pneu.situacao)) return invalido();
+              if(ficha || ajustesDemo.pendente(v,p.fogo) || pneu.posicao!=="ESTOQUE" || ["SUCATA","NA REFORMADORA"].includes(pneu.situacao)) return invalido();
               ficha={id:crypto.randomUUID(),empresa:v.empresa,garagem_id:v.garagem_id,fogo:p.fogo,estado:"analise",
                 criado_por:usuario,aprovado_por:null,motivo_codigo:null,observacao:p.observacao};
               fichas.push(ficha);
