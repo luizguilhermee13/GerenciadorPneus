@@ -117,3 +117,9 @@ jobs:
         run: psql -X -h 127.0.0.1 -U postgres -v ON_ERROR_STOP=1 -f tests/estornos-financeiros-escopos.sql
       - name: Auditar superfície cumulativa e revogação (Etapa 6.7)
         run: psql -X -h 127.0.0.1 -U postgres -v ON_ERROR_STOP=1 -f tests/seguranca-integrada-escopos.sql
+      - name: Testar concorrência de ajustes e estornos (Etapa 6.7)
+        env:
+          PGHOST: 127.0.0.1
+          PGUSER: postgres
+          FROTA_TESTE_DESCARTAVEL: '1'
+        run: bash tests/concorrencia-escopos.sh
