@@ -87,3 +87,41 @@ test("atribuição de conta habilitada, proteção administrativa e revogação 
  await assert.rejects(alterarVinculoEscopo(a,par,{...pedido,motivo:" "}));
  assert.equal((await consultarEscopo(a,par,"usuarios")).find(r=>r.usuario===nova.usuario).perfil,"consulta");
 });
+
+test("sucateamento: rejeição, nova ficha, aprovação e baixa com escopo e trilha",async()=>{
+ const {consultarSucatasDemo,decidirSucataEscopo}=await import("../src/services/sucatasEscopo.js");
+ const ambiente=criarAmbienteEscoposDemo(),o=ambiente.criarCliente("operador"),s=ambiente.criarCliente("supervisor"),a=ambiente.criarCliente("administrador"),q=ambiente.criarCliente("consulta");
+ const req={id:id(101),fogo:"00001",acao:"analise",observacao:"Inspeção física"};
+ const f=await decidirSucataEscopo(o,par,req);
+ assert.equal(await decidirSucataEscopo(o,par,req),f);
+ await assert.rejects(decidirSucataEscopo(q,par,{...req,id:id(102)}));
+ await assert.rejects(decidirSucataEscopo(o,par,{...req,id:id(102),acao:"aprovar",ficha:f,motivo:"DEMO-CORTE"}));
+ await assert.rejects(decidirSucataEscopo(o,par,{...req,id:id(103)}));
+ assert.equal((await consultarSucatasDemo(s,par)).fichas[0].estado,"analise");
+ assert.equal((await consultarSucatasDemo(s,chave("27",1))).fichas.length,0);
+ await decidirSucataEscopo(s,par,{...req,id:id(104),acao:"rejeitar",ficha:f});
+ assert.equal((await consultarSucatasDemo(o,par)).elegiveis.length,1);
+ const f2=await decidirSucataEscopo(o,par,{...req,id:id(105)});
+ assert.notEqual(f2,f);
+ await assert.rejects(decidirSucataEscopo(s,par,{...req,id:id(106),acao:"aprovar",ficha:f,motivo:"DEMO-CORTE"}));
+ await assert.rejects(decidirSucataEscopo(s,par,{...req,id:id(106),acao:"aprovar",ficha:f2,motivo:"OUTRO"}));
+ await decidirSucataEscopo(s,par,{...req,id:id(106),acao:"aprovar",ficha:f2,motivo:"DEMO-CORTE"});
+ await assert.rejects(decidirSucataEscopo(o,par,{...req,id:id(107),acao:"cancelar",ficha:f2}));
+ await decidirSucataEscopo(o,par,{...req,id:id(108),acao:"baixar",ficha:f2});
+ assert.equal((await consultarEscopo(q,par,"pneus"))[0].situacao,"SUCATA");
+ assert.equal((await consultarSucatasDemo(q,par)).fichas.length,2);
+ assert.equal((await consultarSucatasDemo(q,par)).elegiveis.length,0);
+ assert.equal((await consultarEscopo(a,par,"auditoria")).filter(e=>e.modulo==="sucata").length,5);
+ await assert.rejects(consultarSucatasDemo(a,par));
+});
+test("cancelamento e autoaprovação após troca de papel",async()=>{
+ const {consultarSucatasDemo,decidirSucataEscopo}=await import("../src/services/sucatasEscopo.js");
+ const ambiente=criarAmbienteEscoposDemo(),o=ambiente.criarCliente("operador"),a=ambiente.criarCliente("administrador");
+ const req={id:id(201),fogo:"00001",acao:"analise",observacao:"Teste"};
+ const f=await decidirSucataEscopo(o,par,req);
+ await decidirSucataEscopo(o,par,{...req,id:id(202),acao:"cancelar",ficha:f});
+ const f2=await decidirSucataEscopo(o,par,{...req,id:id(203)});
+ await alterarVinculoEscopo(a,par,{...pedido,id:id(204),perfil:"supervisor"});
+ await assert.rejects(decidirSucataEscopo(o,par,{...req,id:id(205),acao:"aprovar",ficha:f2,motivo:"DEMO-CORTE"}));
+ assert.equal((await consultarSucatasDemo(o,par)).fichas.find(x=>x.id===f2).estado,"analise");
+});

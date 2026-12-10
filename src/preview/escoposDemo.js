@@ -1,5 +1,6 @@
 // Simulador isolado da Etapa 6. Não usa o cliente real, storage ou rede.
 import { podeConsultar, perfisEditaveis, validarAlteracaoVinculo } from "../services/escopos.js";
+import { acoesFicha, validarDecisaoSucata } from "../services/sucatasEscopo.js";
 
 export const perfisDemo = Object.freeze(["administrador", "supervisor", "operador", "financeiro", "consulta"]);
 const nomes = { administrador: "Administrador", supervisor: "Supervisor", operador: "Operador", financeiro: "Financeiro", consulta: "Consulta" };
@@ -28,6 +29,10 @@ export function criarAmbienteEscoposDemo() {
     { empresa, garagem_id, usuario: "00000000-0000-4000-8000-000000000006", perfil: null, ativo: false, revisao: 0, habilitado: true },
     { empresa, garagem_id, usuario: "00000000-0000-4000-8000-000000000007", perfil: "operador", ativo: true, revisao: 1, habilitado: false },
   ]);
+  const pneus = structuredClone(dados);
+  const fichas = [];
+  const gravacoesSucata = new Map();
+  const motivosSucata = [{codigo:"DEMO-CORTE",descricao:"Corte na lateral"},{codigo:"DEMO-DESGASTE",descricao:"Desgaste excessivo"}];
   const registros = new Map();
   const eventos = pares.map(([empresa, garagem_id]) => ({
     chave: "demo-" + empresa + "-" + garagem_id, modulo: "acesso", acao: "atribuicao",
@@ -46,7 +51,7 @@ export function criarAmbienteEscoposDemo() {
           const paginar = itens => itens.slice(args.p_offset ?? 0, (args.p_offset ?? 0) + (args.p_limite ?? 20));
           const mesmoPar = r => r.empresa === v.empresa && r.garagem_id === v.garagem_id;
           if (nome === "relatorio_pneus_escopo" && podeConsultar(v, "operacao.ler")) {
-            return resposta(paginar(dados.filter(mesmoPar).map(p => ({ ...p, uid: v.empresa + "-" + p.fogo }))));
+            return resposta(paginar(pneus.filter(mesmoPar).map(p => ({ ...p, uid: v.empresa + "-" + p.fogo }))));
           }
           if (nome === "resumo_financeiro_escopo" && podeConsultar(v, "financeiro.ler")) {
             return resposta(v.garagem_id === 1 ? { mes: 3500, aberto: 1200 } : { mes: 900, aberto: 300 });
@@ -56,6 +61,47 @@ export function criarAmbienteEscoposDemo() {
           }
           if (nome === "consultar_auditoria_frota_escopo" && podeConsultar(v, "auditoria.ler")) {
             return resposta(paginar(eventos.filter(mesmoPar).sort((a,b) => b.ocorrido_em.localeCompare(a.ocorrido_em) || a.chave.localeCompare(b.chave))));
+          }
+          if (nome === "demo_listar_sucatas" && podeConsultar(v,"operacao.ler")) {
+            const fila=fichas.filter(mesmoPar);
+            return resposta({fichas:fila,motivos:motivosSucata,
+              elegiveis:pneus.filter(p=>mesmoPar(p) && p.posicao==="ESTOQUE" && !["SUCATA","NA REFORMADORA"].includes(p.situacao)
+                && !fila.some(f=>f.fogo===p.fogo && !["rejeitado","cancelado"].includes(f.estado)))});
+          }
+          if (nome === "registrar_sucata_pneu_decisao_escopo") {
+            let p;
+            const invalido=()=>({data:null,error:{code:"22023",message:"Ficha indisponível."}});
+            try { p=validarDecisaoSucata({id:args.p_id,fogo:args.p_fogo,acao:args.p_acao,ficha:args.p_ficha,motivo:args.p_motivo,observacao:args.p_observacao}); }
+            catch { return invalido(); }
+            const exigido=["aprovar","rejeitar"].includes(p.acao)?"supervisor":"operador";
+            if(v.perfil!==exigido) return falha();
+            const assinatura=JSON.stringify([usuario,v.empresa,v.garagem_id,p]);
+            const anterior=gravacoesSucata.get(p.id);
+            if(anterior) return anterior.assinatura===assinatura ? resposta(anterior.ficha) : falha();
+            const pneu=pneus.find(x=>mesmoPar(x)&&x.fogo===p.fogo);
+            if(!pneu) return falha();
+            let ficha=fichas.find(x=>mesmoPar(x)&&x.fogo===p.fogo&&!["rejeitado","cancelado"].includes(x.estado));
+            if(p.acao==="analise"){
+              if(ficha || pneu.posicao!=="ESTOQUE" || ["SUCATA","NA REFORMADORA"].includes(pneu.situacao)) return invalido();
+              ficha={id:crypto.randomUUID(),empresa:v.empresa,garagem_id:v.garagem_id,fogo:p.fogo,estado:"analise",
+                criado_por:usuario,aprovado_por:null,motivo_codigo:null,observacao:p.observacao};
+              fichas.push(ficha);
+            }else{
+              if(!ficha || ficha.id!==p.ficha || !acoesFicha(v.perfil,usuario,ficha).includes(p.acao)) return falha();
+              if(p.acao==="aprovar"){
+                if(!motivosSucata.some(m=>m.codigo===p.motivo)) return falha();
+                Object.assign(ficha,{estado:"baixa_pendente",aprovado_por:usuario,motivo_codigo:p.motivo});
+              }else if(p.acao==="baixar"){
+                if(pneu.posicao!=="ESTOQUE" || ["SUCATA","NA REFORMADORA"].includes(pneu.situacao)) return invalido();
+                ficha.estado="baixado";
+                pneu.situacao="SUCATA";
+              }else ficha.estado=p.acao==="rejeitar"?"rejeitado":"cancelado";
+            }
+            ficha.ultima_justificativa=p.observacao;
+            gravacoesSucata.set(p.id,{assinatura,ficha:ficha.id});
+            eventos.push({chave:"sucata:"+p.id,modulo:"sucata",acao:p.acao,empresa:v.empresa,garagem_id:v.garagem_id,
+              ocorrido_em:new Date().toISOString(),responsavel:usuario,origem_responsavel:"usuario"});
+            return resposta(ficha.id);
           }
           if (nome === "alterar_vinculo_frota_escopo" && podeConsultar(v, "acessos.alterar")) {
             const invalido = () => ({ data: null, error: { code: "22023", message: "Vínculo inválido ou desatualizado." } });
