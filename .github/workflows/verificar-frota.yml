@@ -2,7 +2,8 @@ name: Verificar frota
 on: [pull_request]
 jobs:
   validar:
-    runs-on: ubuntu-latest
+    # Ambiente fixo compatível com Playwright 1.56.1; ubuntu-latest pode mudar.
+    runs-on: ubuntu-24.04
     # Datas civis dos testes devem acompanhar o dia operacional brasileiro.
     # PGOPTIONS vale para cada conexão psql, inclusive testes concorrentes.
     env:
