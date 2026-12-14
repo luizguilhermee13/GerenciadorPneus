@@ -1,3 +1,4 @@
+import { validarPagina, consultarPagina } from "./consultasEscopo.js";
 import { obterVinculos, escopoSelecionado, podeConsultar } from "./escopos.js";
 
 const uuid=v=>typeof v==="string"&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v);
@@ -47,4 +48,20 @@ export async function consultarEstornosDemo(cliente,chave){
   if(fila.error||pagos.error||resumo.error||!Array.isArray(fila.data?.estornos)||!Array.isArray(fila.data?.parcelas)||!Array.isArray(pagos.data)
     ||!Number.isFinite(resumo.data?.aberto)||!Number.isFinite(resumo.data?.mes))throw Error("Não foi possível consultar os estornos.");
   return {...fila.data,pagamentos:pagos.data,resumo:resumo.data};
+}
+
+export async function consultarEstornosEscopo(cliente,chave,{limite=100,offsetEstornos=0,offsetPagamentos=0,offsetParcelas=0}={}){
+  validarPagina(limite,[offsetEstornos,offsetPagamentos,offsetParcelas]);
+  const args=await autorizar(cliente,chave,"financeiro.ler");
+  const [estornos,pagamentos,parcelas,resumo]=await Promise.all([
+    consultarPagina(cliente,"listar_estornos_escopo",args,limite,offsetEstornos),
+    consultarPagina(cliente,"listar_pagamentos_ativos_escopo",args,limite,offsetPagamentos,{validarPar:false}),
+    consultarPagina(cliente,"listar_parcelas_abertas_escopo",args,limite,offsetParcelas),
+    cliente.rpc("resumo_financeiro_escopo",args),
+  ]);
+  if(resumo.error||!Number.isFinite(resumo.data?.mes)||!Number.isFinite(resumo.data?.aberto)
+    ||estornos.some(r=>!uuid(r.id)||!["pendente","aprovado","rejeitado"].includes(r.estado)||!Number.isFinite(r.antes?.valor))
+    ||pagamentos.some(r=>!uuid(r.pagamento_id)||!uuid(r.parcela_id)||!Number.isFinite(r.valor))
+    ||parcelas.some(r=>!uuid(r.id)||r.pago_em!==null||!Number.isFinite(r.valor)))throw Error("Resposta financeira inválida.");
+  return {estornos,pagamentos,parcelas,resumo:resumo.data,limite,offsetEstornos,offsetPagamentos,offsetParcelas};
 }

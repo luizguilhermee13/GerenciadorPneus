@@ -1,3 +1,4 @@
+import { validarPagina, consultarPagina } from "./consultasEscopo.js";
 import { obterVinculos, escopoSelecionado, podeConsultar } from "./escopos.js";
 
 const uuid=v=>typeof v==="string"&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v);
@@ -50,4 +51,26 @@ export async function listarAjustesEscopo(cliente,chave){
   const {data,error}=await cliente.rpc("listar_ajustes_estoque_escopo",args);
   if(error||!Array.isArray(data))throw Error("Não foi possível consultar a fila.");
   return data;
+}
+
+export async function consultarAjustesEscopo(cliente,chave,{limite=100,offsetAjustes=0,offsetConferencias=0}={}){
+  validarPagina(limite,[offsetAjustes,offsetConferencias]);
+  const {v,args}=await autorizar(cliente,chave,"operacao.ler");
+  if(!["operador","supervisor"].includes(v.perfil))throw Error("Acesso não autorizado.");
+  const [ajustes,conferencias]=await Promise.all([
+    consultarPagina(cliente,"listar_ajustes_resumidos_escopo",args,limite,offsetAjustes),
+    consultarPagina(cliente,"listar_conferencias_ajuste_escopo",args,limite,offsetConferencias),
+  ]);
+  if(ajustes.some(r=>!uuid(r.id)||!["pendente","aprovado","rejeitado"].includes(r.estado))
+    ||conferencias.some(r=>!uuid(r.id)||typeof r.atualizada!=="boolean"))throw Error("Resposta de estoque inválida.");
+  return {perfil:v.perfil,ajustes,conferencias,limite,offsetAjustes,offsetConferencias};
+}
+export async function consultarAjustesElegiveisEscopo(cliente,chave,conferencia,{limite=100,offset=0}={}){
+  validarPagina(limite,[offset]);
+  if(!uuid(conferencia))throw Error("Conferência inválida.");
+  const {args}=await autorizar(cliente,chave,"estoque.solicitar_ajuste");
+  const dados=await consultarPagina(cliente,"listar_ajustes_elegiveis_escopo",{...args,p_conferencia:conferencia},limite,offset);
+  if(dados.some(r=>r.conferencia!==conferencia||typeof r.fogo!=="string"||typeof r.origem!=="string"||typeof r.destino!=="string"||r.origem===r.destino))
+    throw Error("Resposta de elegibilidade inválida.");
+  return dados;
 }

@@ -56,6 +56,7 @@ insert into public.pneu_motivos_sucata values('E6-A','Corte E6','Lateral','CORTE
 \ir ../supabase/propostas/etapa-6-correcoes-medicao.sql
 \ir ../supabase/propostas/etapa-6-estornos-financeiros.sql
 \ir ../supabase/propostas/etapa-6-consulta-sucatas.sql
+\ir ../supabase/propostas/etapa-6-consultas-decisoes.sql
 insert into frota_acesso.escopos(empresa,garagem_id,ativo) values ('027',99201,true),('27',99201,true),('027',99202,true);
 insert into frota_acesso.vinculos(usuario,empresa,garagem_id,perfil,ativo) values
  ('a6920000-0000-4000-8000-000000000001','027',99201,'operador',true),('a6920000-0000-4000-8000-000000000002','027',99201,'supervisor',true),

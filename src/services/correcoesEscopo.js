@@ -1,3 +1,4 @@
+import { validarPagina, consultarPagina } from "./consultasEscopo.js";
 import { obterVinculos, escopoSelecionado, podeConsultar } from "./escopos.js";
 
 const uuid = v => typeof v === "string" && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v);
@@ -60,4 +61,17 @@ export async function consultarMedicoesEscopo(cliente,chave,offset=0){
   const {data,error}=await cliente.rpc("medicoes_corrigidas_escopo",{...args,p_limite:200,p_offset:offset});
   if(error||!Array.isArray(data))throw Error("Não foi possível consultar as medições.");
   return data;
+}
+
+export async function consultarCorrecoesEscopo(cliente,chave,{limite=100,offsetCorrecoes=0,offsetElegiveis=0,offsetMedicoes=0}={}){
+  validarPagina(limite,[offsetCorrecoes,offsetElegiveis,offsetMedicoes]);
+  const {v,args}=await autorizado(cliente,chave,"operacao.ler");
+  const [correcoes,elegiveis,medicoes]=await Promise.all([
+    consultarPagina(cliente,"listar_correcoes_medicao_escopo",args,limite,offsetCorrecoes),
+    v.perfil==="operador"?consultarPagina(cliente,"listar_medicoes_elegiveis_escopo",args,limite,offsetElegiveis):Promise.resolve([]),
+    consultarPagina(cliente,"medicoes_corrigidas_escopo",args,limite,offsetMedicoes,{validarPar:false}),
+  ]);
+  if(correcoes.some(r=>!uuid(r.id)||!uuid(r.evento_id)||!Object.hasOwn(estadosCorrecao,r.estado))||
+    [...elegiveis,...medicoes].some(r=>!uuid(r.evento_id)||!["sulco","calibragem"].includes(r.tipo)))throw Error("Resposta de medições inválida.");
+  return {perfil:v.perfil,correcoes,elegiveis,medicoes,limite,offsetCorrecoes,offsetElegiveis,offsetMedicoes};
 }
