@@ -1,3 +1,5 @@
+import { validarPagina, consultarPagina } from "./consultasEscopo.js";
+import { lerCSV, validarLinhas } from "./importacao.js";
 import { obterVinculos,escopoSelecionado,chaveEscopo,podeConsultar } from "./escopos.js";
 import { hojeOperacional } from "./estornosEscopo.js";
 
@@ -72,4 +74,47 @@ export async function reverterLoteEscopo(cliente,chave,{id,motivo}={}){
   if(v.perfil!=="supervisor")throw Error("Acesso não autorizado.");
   // Somente cadastros novos e intocados, conforme a regra do servidor.
   return gravar(cliente,"reverter_lote_frota_escopo",{...par(v),p_id:id,p_motivo:motivo.trim()},id);
+}
+
+// Consultas paginadas por par; somente a API decide elegibilidade.
+export async function consultarLogisticaEscopo(cliente,chave,modulo,{limite=20,offset=0,offsetPneus=0,offsetReformadoras=0}={}){
+  validarPagina(limite,[offset,offsetPneus,offsetReformadoras]);
+  exigir(["transferencias","reformadora","importacoes"].includes(modulo));
+  const v=escopoSelecionado(await obterVinculos(cliente),chave);
+  if(!podeConsultar(v,"operacao.ler")&&!(modulo==="importacoes"&&podeConsultar(v,"financeiro.ler")))throw Error("Acesso não autorizado.");
+  const args=par(v),operador=v.perfil==="operador";
+  const nome={transferencias:"listar_transferencias_escopo",reformadora:"listar_coletas_escopo",importacoes:"listar_importacoes_escopo"}[modulo];
+  const [historico,pneus,opcoes]=await Promise.all([
+    consultarPagina(cliente,nome,args,limite,offset),
+    operador&&modulo!=="importacoes"?consultarPagina(cliente,"listar_pneus_logistica_escopo",{...args,p_transferencia:modulo==="transferencias"},limite,offsetPneus):[],
+    modulo==="transferencias"&&operador?executar(cliente,"listar_destinos_transferencia_escopo",args):
+    modulo==="reformadora"&&operador?consultarPagina(cliente,"listar_reformadoras_escopo",args,limite,offsetReformadoras):[],
+  ]);
+  if(!Array.isArray(opcoes)||opcoes.some(r=>!inteiro(modulo==="transferencias"?r.garagem_id:r.id)))throw Error("Opções indisponíveis.");
+  return {perfil:v.perfil,empresa:v.empresa,historico,pneus,opcoes};
+}
+export async function consultarItensColetaEscopo(cliente,chave,coleta,{limite=20,offset=0}={}){
+  exigir(uuid(coleta));validarPagina(limite,[offset]);
+  const v=await vinculo(cliente,chave,"operacao.ler");
+  const dados=await consultarPagina(cliente,"listar_itens_coleta_escopo",{...par(v),p_coleta:coleta},limite,offset);
+  if(dados.some(r=>r.coleta_id!==coleta||!uuid(r.id)))throw Error("Itens indisponíveis.");
+  return dados;
+}
+// CSV canônico: sem aceitar campos legados incompatíveis nem inferir empresa.
+export function prepararCadastrosEscopo(tipo,texto,empresa){
+  exigir(["pneus","carros"].includes(tipo)&&typeof texto==="string"&&texto.length<=3*1024*1024);
+  const [header,...linhas]=lerCSV(texto);
+  const campos=tipo==="pneus"?["empresa","fogo","dot","marca","medida","vida"]:["empresa","prefixo","tipo","ano"];
+  const obrig=tipo==="pneus"?["empresa","fogo"]:["empresa","prefixo"];
+  const cab=header?.map(c=>c.trim().toLowerCase())??[];
+  exigir(cab.length>0&&new Set(cab).size===cab.length&&cab.every(c=>campos.includes(c))&&obrig.every(c=>cab.includes(c))&&lista(linhas)&&linhas.every(l=>l.length===cab.length));
+  const mapa=Object.fromEntries(cab.map((c,i)=>[c,i]));
+  const dados=validarLinhas(tipo,linhas,mapa,hojeOperacional()).map((r,i)=>{
+    const registro={...r.registro,empresa:linhas[i][mapa.empresa].trim()};
+    const erros=[...r.erros];
+    if(registro.empresa!==empresa)erros.push("Empresa diferente do escopo.");
+    if(tipo==="carros"&&registro.ano!==undefined&&(!/^\\d{4}$/.test(registro.ano)||Number(registro.ano)<1900||Number(registro.ano)>2100))erros.push("Ano inválido.");
+    return {registro,erros};
+  });
+  return dados;
 }

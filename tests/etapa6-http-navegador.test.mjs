@@ -16,7 +16,7 @@ function token(sub){
   const h=b64({alg:"HS256",typ:"JWT"})+"."+b64({role:"authenticated",sub,exp:Math.floor(Date.now()/1000)+600});
   return h+"."+createHmac("sha256",secret).update(h).digest("base64url");
 }
-test("Interfaces em navegador com API descartável, paginação, retry e gravação",{timeout:120000},async t=>{
+test("Interfaces em navegador com API descartável, paginação, retry e gravação",{timeout:180000},async t=>{
   const browser=await chromium.launch();
   t.after(()=>browser.close());
   const erros=[],chamadas=[];
@@ -75,6 +75,50 @@ test("Interfaces em navegador com API descartável, paginação, retry e gravaç
   const est=await abrir("estornos",fin,99601);
   await est.getByRole("heading",{name:"Parcelas em aberto"}).waitFor();
   await est.getByRole("button",{name:"Registrar quitação",exact:true}).waitFor();
+
+  const logOp=id(8,1),logSup=id(8,2),logConsulta=id(8,3);
+  const tr=await abrir("transferencias",logOp,99801);
+  await tr.getByRole("button",{name:"Nova transferência"}).click();
+  await tr.getByLabel("Pneu",{exact:true}).selectOption("99801");
+  await tr.getByLabel("Garagem de destino").selectOption("99802");
+  await tr.getByLabel("Motivo",{exact:true}).fill("Ensaio logístico");
+  await tr.getByRole("button",{name:"Confirmar",exact:true}).click();
+  await tr.getByRole("row").filter({hasText:"99801"}).getByRole("cell",{name:"Saída",exact:true}).waitFor();
+  const entrada=await abrir("transferencias",logConsulta,99802);
+  await entrada.getByRole("row").filter({hasText:"99801"}).getByRole("cell",{name:"Entrada",exact:true}).waitFor();
+  assert.equal(await entrada.getByRole("button",{name:"Nova transferência"}).count(),0);
+  const rf=await abrir("reformadora",logOp,99801);
+  await rf.getByRole("button",{name:"Nova coleta"}).click();
+  await rf.getByLabel("Pneu",{exact:true}).selectOption("99802");
+  await rf.getByLabel("Reformadora",{exact:true}).selectOption("99801");
+  await rf.getByLabel("Número da nota").fill("LG-TESTE");
+  await rf.getByLabel("Motivo do envio").selectOption("CONSERTO");
+  await rf.getByRole("button",{name:"Confirmar",exact:true}).click();
+  await rf.getByRole("row").filter({hasText:"LG-TESTE"}).getByRole("cell",{name:"ABERTA",exact:true}).waitFor();
+  await rf.getByRole("button",{name:"Ver itens"}).click();
+  await rf.getByRole("button",{name:"Registrar retorno",exact:true}).click();
+  await rf.getByLabel("Sulco de retorno (mm)").fill("10");
+  await rf.getByRole("button",{name:"Confirmar",exact:true}).click();
+  await rf.getByRole("row").filter({hasText:"LG-TESTE"}).getByRole("cell",{name:"FINALIZADA",exact:true}).waitFor();
+  const im=await abrir("importacoes",logOp,99801,{mobile:true});
+  await im.getByRole("button",{name:"Nova importação"}).click();
+  await im.getByLabel("Nome do arquivo").fill("cadastro-lg.csv");
+  await im.getByLabel("Conteúdo CSV").fill("empresa;fogo;dot;vida\n27;099801;0010;NOVO");
+  await im.getByRole("button",{name:"Validar prévia"}).click();
+  await im.getByText("Empresa diferente do escopo.").waitFor();
+  assert.equal(await im.getByRole("button",{name:"Confirmar",exact:true}).isEnabled(),false);
+  await im.getByLabel("Conteúdo CSV").fill("empresa;fogo;dot;vida\n027;099801;0010;NOVO");
+  await im.getByRole("button",{name:"Validar prévia"}).click();
+  await im.getByRole("button",{name:"Confirmar",exact:true}).click();
+  await im.getByRole("row").filter({hasText:"cadastro-lg.csv"}).getByRole("cell",{name:"Registrado",exact:true}).waitFor();
+  const rev=await abrir("importacoes",logSup,99801);
+  await rev.getByRole("button",{name:"Solicitar reversão"}).click();
+  await rev.getByLabel("Motivo",{exact:true}).fill("Reversão de teste");
+  await rev.getByRole("button",{name:"Confirmar",exact:true}).click();
+  await rev.getByRole("row").filter({hasText:"cadastro-lg.csv"}).getByRole("cell",{name:"Revertido",exact:true}).waitFor();
+  const sem=await abrir("importacoes",logConsulta,99801);
+  await sem.getByRole("alert").waitFor();
+  for(const nome of ["transferir_pneu_escopo","enviar_coleta_escopo","retornar_coleta_escopo","importar_lote_frota_escopo","reverter_lote_frota_escopo"])assert.ok(chamadas.includes(nome),nome);
   assert.ok(chamadas.includes("registrar_sucata_pneu_decisao_escopo"));
   for(const nome of ["listar_sucatas_escopo","listar_correcoes_medicao_escopo","listar_conferencias_ajuste_escopo","listar_estornos_escopo"])assert.ok(chamadas.includes(nome),nome);
   assert.ok(!chamadas.some(n=>n.startsWith("demo_")));

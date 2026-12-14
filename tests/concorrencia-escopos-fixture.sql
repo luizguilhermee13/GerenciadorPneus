@@ -33,6 +33,12 @@ insert into public.pneus(uid,"Emp","Nr Pneu",dot,vida,posicao,garagem,medida) va
  ('e6-sc-E','027','99504','0000','NOVO','ESTOQUE','E6 Origem','275/80R22,5');
 insert into public.pneu_montagens values('e6-sc-B','a6950000-0000-4000-8000-000000000011','DD');
 insert into public.pneu_motivos_sucata values('E6-A','Corte E6','Lateral','CORTE'),('E6-B','Outro E6','Banda','OUTRO');
+insert into auth.users values ('a6980000-0000-4000-8000-000000000001'),('a6980000-0000-4000-8000-000000000002'),('a6980000-0000-4000-8000-000000000003');
+insert into public.garagens(id) values(99801),(99802);
+insert into public.empresas_reformadoras(id) values(99801);
+insert into public.pneus(uid,"Emp","Nr Pneu",dot,vida,posicao,garagem,medida) values
+ ('e6-lg-A','027','99801','0000','NOVO','ESTOQUE','E6 LG origem','275/80R22,5'),
+ ('e6-lg-B','027','99802','0000','NOVO','ESTOQUE','E6 LG origem','275/80R22,5');
 \ir ../supabase/propostas/etapa-6-escopos.sql
 \ir ../supabase/propostas/etapa-6-leitura-frota.sql
 \ir ../supabase/propostas/etapa-6-leitura-operacao.sql
@@ -57,6 +63,19 @@ insert into public.pneu_motivos_sucata values('E6-A','Corte E6','Lateral','CORTE
 \ir ../supabase/propostas/etapa-6-estornos-financeiros.sql
 \ir ../supabase/propostas/etapa-6-consulta-sucatas.sql
 \ir ../supabase/propostas/etapa-6-consultas-decisoes.sql
+\ir ../supabase/propostas/etapa-6-consultas-logistica.sql
+insert into frota_acesso.escopos(empresa,garagem_id,ativo) values('027',99801,true),('027',99802,true);
+insert into frota_acesso.vinculos(usuario,empresa,garagem_id,perfil,ativo) values
+ ('a6980000-0000-4000-8000-000000000001','027',99801,'operador',true),
+ ('a6980000-0000-4000-8000-000000000001','027',99802,'operador',true),
+ ('a6980000-0000-4000-8000-000000000002','027',99801,'supervisor',true),
+ ('a6980000-0000-4000-8000-000000000003','027',99802,'consulta',true);
+insert into frota_acesso.pneus_escopo values('e6-lg-A','027',99801),('e6-lg-B','027',99801);
+insert into frota_acesso.garagens_transferencia values('027',99801,'E6 LG origem'),('027',99802,'E6 LG destino');
+insert into frota_acesso.localizacoes_estoque_escopo values('Estoque','027',99801),('Estoque','027',99802);
+insert into frota_acesso.ajuste_locais values('Estoque','027',99801),('Estoque','027',99802);
+insert into frota_acesso.reformadoras_escopo values(99801,'027',99801);
+
 insert into frota_acesso.escopos(empresa,garagem_id,ativo) values ('027',99201,true),('27',99201,true),('027',99202,true);
 insert into frota_acesso.vinculos(usuario,empresa,garagem_id,perfil,ativo) values
  ('a6920000-0000-4000-8000-000000000001','027',99201,'operador',true),('a6920000-0000-4000-8000-000000000002','027',99201,'supervisor',true),

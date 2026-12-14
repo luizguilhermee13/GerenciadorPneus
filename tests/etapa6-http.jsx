@@ -1,6 +1,7 @@
 // Entrada exclusiva do teste de navegador via servidor Vite local.
 // Não é referenciada pelo app nem pelo build Vercel.
 import {createRoot} from "react-dom/client";
+import LogisticaEscopo from "../src/pages/Etapa6/LogisticaEscopo.jsx";
 import SucatasEscopo from "../src/pages/Etapa6/SucatasEscopo.jsx";
 import CorrecoesEscopo from "../src/pages/Etapa6/CorrecoesEscopo.jsx";
 import AjustesEscopo from "../src/pages/Etapa6/AjustesEscopo.jsx";
@@ -22,6 +23,9 @@ const cliente={async rpc(nome,args){
 }};
 const props={cliente,chave,usuario,modoReal:true,limite:1};
 const telas={
+  transferencias:<LogisticaEscopo {...props} modulo="transferencias"/>,
+  reformadora:<LogisticaEscopo {...props} modulo="reformadora"/>,
+  importacoes:<LogisticaEscopo {...props} modulo="importacoes"/>,
   sucatas:<SucatasEscopo {...props} consultar={consultarSucatasEscopo}/>,
   correcoes:<CorrecoesEscopo {...props} consultar={consultarCorrecoesEscopo}/>,
   ajustes:<AjustesEscopo {...props} consultar={consultarAjustesEscopo} consultarElegiveis={consultarAjustesElegiveisEscopo}/>,
