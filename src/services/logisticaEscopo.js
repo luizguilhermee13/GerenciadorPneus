@@ -1,5 +1,7 @@
 import { validarPagina, consultarPagina } from "./consultasEscopo.js";
-import { lerCSV, validarLinhas } from "./importacao.js";
+import { lerCSV, lerArquivo, validarLinhas, esquemas } from "./importacao.js";
+import { centavosItem, centavos } from "./valores.js";
+import { posicoesFrota } from "./operacoesEscopo.js";
 import { obterVinculos,escopoSelecionado,chaveEscopo,podeConsultar } from "./escopos.js";
 import { hojeOperacional } from "./estornosEscopo.js";
 
@@ -100,21 +102,56 @@ export async function consultarItensColetaEscopo(cliente,chave,coleta,{limite=20
   if(dados.some(r=>r.coleta_id!==coleta||!uuid(r.id)))throw Error("Itens indisponíveis.");
   return dados;
 }
-// CSV canônico: sem aceitar campos legados incompatíveis nem inferir empresa.
+// Cabeçalhos estritos por contrato do candidato. Não inferir empresa/garagem.
+const esquemasEscopo=Object.freeze({
+ pneus:{...esquemas.pneus,extras:["dot","marca","medida","vida"]},
+ carros:{...esquemas.carros,obrig:["empresa","prefixo"],extras:["tipo","ano"]},
+ sulco:esquemas.sulco,
+ calibragem:esquemas.calibragem,
+ notas:{...esquemas.notas,obrig:esquemas.notas.obrig.filter(k=>k!=="garagem")},
+});
+export function tiposImportacaoEscopo(perfil){
+ return perfil==="financeiro"?["notas"]:perfil==="operador"?["pneus","carros","sulco","calibragem"]:[];
+}
+export function cabecalhoImportacaoEscopo(tipo){
+ exigir(Object.hasOwn(esquemasEscopo,tipo));
+ const e=esquemasEscopo[tipo];
+ return [...e.obrig,...e.extras].join(";");
+}
+export function prepararLinhasImportacaoEscopo(tipo,matriz,empresa,hoje=hojeOperacional()){
+ exigir(Object.hasOwn(esquemasEscopo,tipo)&&typeof empresa==="string"&&Array.isArray(matriz));
+ const e=esquemasEscopo[tipo], [header,...linhas]=matriz;
+ const campos=[...e.obrig,...e.extras];
+ const cab=header?.map(c=>typeof c==="string"?c.trim().toLowerCase():"")??[];
+ exigir(cab.length>0&&new Set(cab).size===cab.length&&cab.every(c=>campos.includes(c))&&e.obrig.every(c=>cab.includes(c))&&lista(linhas)&&linhas.every(l=>Array.isArray(l)&&l.length<=cab.length));
+ const mapa=Object.fromEntries(cab.map((c,i)=>[c,i]));
+ return validarLinhas(tipo,linhas,mapa,hoje,e).map(({registro,erros})=>{
+   if(registro.empresa!==empresa)erros.push("Empresa diferente do escopo.");
+   if(tipo==="carros"&&registro.ano!==undefined&&(!/^\d{4}$/.test(registro.ano)||Number(registro.ano)<1900||Number(registro.ano)>2100))erros.push("Ano inválido.");
+   if(["sulco","calibragem"].includes(tipo)&&!posicoesFrota.includes(registro.posicao))erros.push("Posição inválida.");
+   if(tipo==="notas"){
+     if(registro.emissao>hoje)erros.push("Emissão futura.");
+     if(!(Number(registro.quantidade)>0)||!(Number(registro.unitario)>0))erros.push("Quantidade e valor unitário devem ser positivos.");
+     if(!Number.isSafeInteger(centavos(registro.total))||centavosItem(registro.quantidade,registro.unitario)!==centavos(registro.total))erros.push("Total divergente do item.");
+     for(const [campo,n] of [["quantidade",9],["unitario",10],["total",12]])if(String(registro[campo]??"").split(".")[0].length>n)erros.push(campo+": excede o limite.");
+   }
+   return {registro,erros};
+ });
+}
 export function prepararCadastrosEscopo(tipo,texto,empresa){
-  exigir(["pneus","carros"].includes(tipo)&&typeof texto==="string"&&texto.length<=3*1024*1024);
-  const [header,...linhas]=lerCSV(texto);
-  const campos=tipo==="pneus"?["empresa","fogo","dot","marca","medida","vida"]:["empresa","prefixo","tipo","ano"];
-  const obrig=tipo==="pneus"?["empresa","fogo"]:["empresa","prefixo"];
-  const cab=header?.map(c=>c.trim().toLowerCase())??[];
-  exigir(cab.length>0&&new Set(cab).size===cab.length&&cab.every(c=>campos.includes(c))&&obrig.every(c=>cab.includes(c))&&lista(linhas)&&linhas.every(l=>l.length===cab.length));
-  const mapa=Object.fromEntries(cab.map((c,i)=>[c,i]));
-  const dados=validarLinhas(tipo,linhas,mapa,hojeOperacional()).map((r,i)=>{
-    const registro={...r.registro,empresa:linhas[i][mapa.empresa].trim()};
-    const erros=[...r.erros];
-    if(registro.empresa!==empresa)erros.push("Empresa diferente do escopo.");
-    if(tipo==="carros"&&registro.ano!==undefined&&(!/^\d{4}$/.test(registro.ano)||Number(registro.ano)<1900||Number(registro.ano)>2100))erros.push("Ano inválido.");
-    return {registro,erros};
-  });
-  return dados;
+ exigir(["pneus","carros"].includes(tipo)&&typeof texto==="string"&&texto.length<=3*1024*1024);
+ const matriz=lerCSV(texto);
+ exigir(matriz.slice(1).every(l=>l.length===matriz[0]?.length));
+ return prepararLinhasImportacaoEscopo(tipo,matriz,empresa);
+}
+export function prepararCSVImportacaoEscopo(tipo,texto,empresa){
+ exigir(typeof texto==="string"&&texto.length<=3*1024*1024);
+ const matriz=lerCSV(texto);
+ exigir(matriz.slice(1).every(l=>l.length===matriz[0]?.length));
+ return prepararLinhasImportacaoEscopo(tipo,matriz,empresa);
+}
+export async function lerAbasImportacaoEscopo(arquivo){
+ const abas=await lerArquivo(arquivo);
+ exigir(Array.isArray(abas)&&abas.length>0&&abas.length<=30);
+ return abas;
 }

@@ -1,4 +1,4 @@
-import { prepararCadastrosEscopo } from "../src/services/logisticaEscopo.js";
+import { prepararCadastrosEscopo, prepararCSVImportacaoEscopo, prepararLinhasImportacaoEscopo, lerAbasImportacaoEscopo, tiposImportacaoEscopo } from "../src/services/logisticaEscopo.js";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { centavosItem, textoSeguro } from "../src/services/valores.js";
@@ -47,4 +47,34 @@ test("cadastros segregados preservam identificadores e validam empresa e ano",()
   assert.ok(prepararCadastrosEscopo("carros","empresa;prefixo;ano\n027;00002;1800","027")[0].erros.length);
   assert.ok(prepararCadastrosEscopo("pneus","empresa;fogo\n27;00001","027")[0].erros.length);
   assert.throws(()=>prepararCadastrosEscopo("pneus","empresa;fogo;uid\n027;00001;outro","027"));
+});
+
+test("importações segregadas de medições e notas validam tipos e valores",async()=>{
+ const {hojeOperacional}=await import("../src/services/estornosEscopo.js");
+ const dia=hojeOperacional();
+ const sulco=prepararCSVImportacaoEscopo("sulco","empresa;fogo;prefixo;posicao;data;mm\n027;0001;009;DD;"+dia+";7,5","027");
+ assert.deepEqual(sulco,[{registro:{empresa:"027",fogo:"0001",prefixo:"009",posicao:"DD",data:dia,mm:"7.500"},erros:[]}]);
+ const cal=prepararCSVImportacaoEscopo("calibragem","empresa;fogo;prefixo;posicao;data;antes;depois\n027;0001;009;DD;"+dia+";90;100","027");
+ assert.equal(cal[0].erros.length,0);
+ const header="numero;emissao;empresa;fornecedor;categoria;descricao;quantidade;unitario;total;condicao;vencimento;serie";
+ const row="0001;"+dia+";027;Fornecedor;Material;Item;2;10,50;21,00;Prazo;2099-01-01;01";
+ assert.equal(prepararCSVImportacaoEscopo("notas",header+"\n"+row,"027")[0].erros.length,0);
+ assert.match(prepararCSVImportacaoEscopo("notas",header+"\n"+row.replace(";21,00;",";20,00;"),"027")[0].erros.join(),/Total divergente/);
+ assert.deepEqual(tiposImportacaoEscopo("financeiro"),["notas"]);
+ assert.deepEqual(tiposImportacaoEscopo("consulta"),[]);
+ assert.throws(()=>prepararCSVImportacaoEscopo("notas",header+";garagem\n"+row+";Outra","027"));
+ assert.match(prepararLinhasImportacaoEscopo("carros",[["empresa","prefixo"],[formula,"009"]],"027")[0].erros.join(),/fórmulas/);
+});
+test("XLSX preserva identificadores formatados e rejeita fórmulas",async()=>{
+ const {Workbook}=await import("exceljs");
+ const wb=new Workbook(),ws=wb.addWorksheet("Cadastros");
+ ws.addRow(["empresa","fogo","dot"]);
+ ws.addRow([27,1,10]);
+ ws.getCell("A2").numFmt="000";ws.getCell("B2").numFmt="00000";ws.getCell("C2").numFmt="0000";
+ ws.addRow(["027",{formula:"1+1",result:2},"0010"]);
+ const bytes=await wb.xlsx.writeBuffer();
+ const abas=await lerAbasImportacaoEscopo({name:"cadastros.xlsx",size:bytes.byteLength,arrayBuffer:async()=>bytes});
+ const r=prepararLinhasImportacaoEscopo("pneus",abas[0].linhas,"027");
+ assert.deepEqual(r[0],{registro:{empresa:"027",fogo:"00001",dot:"0010"},erros:[]});
+ assert.match(r[1].erros.join(),/fórmulas/);
 });

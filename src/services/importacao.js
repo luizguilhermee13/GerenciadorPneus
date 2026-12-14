@@ -97,8 +97,8 @@ function decimal(v, casas) {
 const datas = ["data","emissao","vencimento"];
 const numeros = { mm:3, km:3, antes:3, depois:3, quantidade:3, unitario:4, total:2, ano:0 };
 export const chaveRegistro = (registro, campos) => JSON.stringify(campos.map(k=>String(registro[k] ?? "").trim()));
-export function validarLinhas(tipo,linhas,mapa,hoje) {
-  const {obrig,extras,chave} = esquemas[tipo];
+export function validarLinhas(tipo,linhas,mapa,hoje,esquema=esquemas[tipo]) {
+  const {obrig,extras,chave} = esquema;
   const vistos = new Set();
   return linhas.map((linha,i) => {
     const registro = {}, erros = [];

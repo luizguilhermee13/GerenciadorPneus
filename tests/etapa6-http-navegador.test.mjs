@@ -16,7 +16,7 @@ function token(sub){
   const h=b64({alg:"HS256",typ:"JWT"})+"."+b64({role:"authenticated",sub,exp:Math.floor(Date.now()/1000)+600});
   return h+"."+createHmac("sha256",secret).update(h).digest("base64url");
 }
-test("Interfaces em navegador com API descartável, paginação, retry e gravação",{timeout:300000},async t=>{
+test("Interfaces em navegador com API descartável, paginação, retry e gravação",{timeout:360000},async t=>{
   const browser=await chromium.launch();
   t.after(()=>browser.close());
   const erros=[],chamadas=[];
@@ -159,6 +159,25 @@ test("Interfaces em navegador com API descartável, paginação, retry e gravaç
   const leituraOps=await abrir("operacoes",logSup,99801);
   await leituraOps.getByRole("cell",{name:"99802",exact:true}).waitFor();
   assert.equal(await leituraOps.getByRole("button",{name:"Registrar sulco",exact:true}).count(),0);
+  // Importar medições enquanto o pneu permanece montado no par.
+  const med=await abrir("importacoes",logOp,99801);
+  const dia=new Intl.DateTimeFormat("sv-SE",{dateStyle:"short",timeZone:"America/Sao_Paulo"}).format(new Date());
+  await med.getByRole("button",{name:"Nova importação"}).click();
+  await med.getByRole("combobox",{name:"Tipo de importação",exact:true}).selectOption("sulco");
+  await med.getByLabel("Nome do arquivo").fill("sulcos-lg.csv");
+  await med.getByLabel("Conteúdo CSV").fill("empresa;fogo;prefixo;posicao;data;mm\n027;99802;0998;DD;"+dia+";8");
+  await med.getByRole("button",{name:"Validar prévia"}).click();
+  await med.getByRole("button",{name:"Confirmar",exact:true}).click();
+  await med.getByRole("row").filter({hasText:"sulcos-lg.csv"}).getByRole("cell",{name:"Registrado",exact:true}).waitFor();
+  await ops.getByRole("button",{name:"Atualizar montagens"}).click();
+  await mont.getByRole("cell",{name:"8",exact:true}).waitFor();
+  await med.getByRole("button",{name:"Nova importação"}).click();
+  await med.getByRole("combobox",{name:"Tipo de importação",exact:true}).selectOption("calibragem");
+  await med.getByLabel("Nome do arquivo").fill("calibragens-lg.csv");
+  await med.getByLabel("Conteúdo CSV").fill("empresa;fogo;prefixo;posicao;data;antes;depois\n027;99802;0998;DD;"+dia+";100;105");
+  await med.getByRole("button",{name:"Validar prévia"}).click();
+  await med.getByRole("button",{name:"Confirmar",exact:true}).click();
+  await med.getByRole("row").filter({hasText:"calibragens-lg.csv"}).getByRole("cell",{name:"Registrado",exact:true}).waitFor();
   await mont.getByRole("button",{name:"Desmontar pneu",exact:true}).click();
   await ops.getByRole("combobox",{name:"Local de destino",exact:true}).selectOption("Estoque");
   await ops.getByRole("button",{name:"Confirmar operação",exact:true}).click();
@@ -166,6 +185,17 @@ test("Interfaces em navegador com API descartável, paginação, retry e gravaç
   const eventos=await abrir("eventos",logSup,99801);
   await eventos.getByRole("cell",{name:"retirada",exact:true}).waitFor();
   assert.ok(chamadas.includes("registrar_operacao_pneu_escopo"));
+  const impFin=await abrir("importacoes",fin,99601);
+  await impFin.getByRole("button",{name:"Nova importação"}).click();
+  const tipoFin=impFin.getByRole("combobox",{name:"Tipo de importação",exact:true});
+  assert.equal(await tipoFin.inputValue(),"notas");
+  assert.equal(await tipoFin.locator("option").count(),1);
+  const csvNota="numero;emissao;empresa;fornecedor;categoria;descricao;quantidade;unitario;total;condicao;vencimento;serie\nE6-NF-LG;"+dia+";027;E6 FW fornecedor A;E6 FW material A;Material;2;10;20;Prazo;2099-01-01;01";
+  await impFin.getByLabel("Nome do arquivo").fill("notas-lg.csv");
+  await impFin.getByLabel("Conteúdo CSV").fill(csvNota);
+  await impFin.getByRole("button",{name:"Validar prévia"}).click();
+  await impFin.getByRole("button",{name:"Confirmar",exact:true}).click();
+  await impFin.getByRole("row").filter({hasText:"notas-lg.csv"}).getByRole("cell",{name:"Registrado",exact:true}).waitFor();
   const lgAdm=id(8,4);
   const gest=await abrir("usuarios",lgAdm,99801);
   const alvo=gest.getByRole("row").filter({hasText:logOp});
