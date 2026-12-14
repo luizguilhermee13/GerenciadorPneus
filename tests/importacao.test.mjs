@@ -66,7 +66,9 @@ test("importações segregadas de medições e notas validam tipos e valores",as
  assert.match(prepararLinhasImportacaoEscopo("carros",[["empresa","prefixo"],[formula,"009"]],"027")[0].erros.join(),/fórmulas/);
 });
 test("XLSX preserva identificadores formatados e rejeita fórmulas",async()=>{
- const {Workbook}=await import("exceljs");
+ const excel=await import("exceljs");
+ const Workbook=excel.Workbook??excel.default?.Workbook;
+ assert.equal(typeof Workbook,"function");
  const wb=new Workbook(),ws=wb.addWorksheet("Cadastros");
  ws.addRow(["empresa","fogo","dot"]);
  ws.addRow([27,1,10]);

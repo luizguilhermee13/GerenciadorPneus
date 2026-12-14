@@ -56,7 +56,10 @@ export async function lerArquivo(arquivo) {
   if (arquivo.size > 3*1024*1024) throw Error("Use arquivos de até 3 MB.");
   if (/\.csv$/i.test(arquivo.name)) return [{ nome:"CSV", linhas:lerCSV(await arquivo.text()) }];
   if (!/\.xlsx$/i.test(arquivo.name)) throw Error("Selecione CSV ou XLSX.");
-  const { Workbook } = await import("exceljs");
+  // ExcelJS 4.x usa CommonJS no Node e pode expor Workbook via default no Vite.
+  const excel = await import("exceljs");
+  const Workbook = excel.Workbook ?? excel.default?.Workbook;
+  if (typeof Workbook !== "function") throw Error("Leitor XLSX indisponível.");
   const wb = new Workbook();
   await wb.xlsx.load(await arquivo.arrayBuffer());
   return wb.worksheets.map(ws => {
