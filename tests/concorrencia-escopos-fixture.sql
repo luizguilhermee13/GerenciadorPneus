@@ -135,4 +135,11 @@ do $fin$ begin
  perform public.pagar_parcela_pneu_escopo('a6960000-0000-4000-8000-000000000041','027',99601,(select id from public.fin_parcelas where nota_id='a6960000-0000-4000-8000-000000000031'),current_date);
 end $fin$;
 reset role;
+-- Identidade de ensaio com perfis distintos, sem união de capacidades.
+insert into auth.users values('a6980000-0000-4000-8000-000000000005');
+insert into frota_acesso.vinculos(usuario,empresa,garagem_id,perfil,ativo) values
+ ('a6980000-0000-4000-8000-000000000005','027',99802,'consulta',true),
+ ('a6980000-0000-4000-8000-000000000005','27',99501,'supervisor',true),
+ ('a6980000-0000-4000-8000-000000000005','027',99601,'financeiro',true),
+ ('a6980000-0000-4000-8000-000000000005','027',99801,'administrador',true);
 commit;

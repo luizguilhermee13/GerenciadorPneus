@@ -271,3 +271,16 @@ test("estorno solicitado por outro usuário exige decisor distinto do pagador e 
  await decidirEstornoEscopo(o,par,dec);
  assert.equal((await consultarEscopo(f,par,"financeiro")).aberto,3500);
 });
+
+test("menu integrado não combina capacidades de diferentes vínculos",async()=>{
+ const {modulosAutorizados,moduloAutorizado}=await import("../src/services/modulosEscopo.js");
+ const ids=perfil=>modulosAutorizados({perfil}).flatMap(g=>g.modulos.map(m=>m.id));
+ assert.equal(ids("operador").includes("ajustes"),true);
+ assert.equal(ids("supervisor").includes("ajustes"),true);
+ assert.equal(ids("consulta").includes("ajustes"),false);
+ assert.deepEqual(ids("financeiro"),["financeiro","estornos","custos","parcelas","importacoes"]);
+ assert.deepEqual(ids("administrador"),["usuarios","auditoria"]);
+ assert.deepEqual(modulosAutorizados(null),[]);
+ assert.equal(moduloAutorizado(modulosAutorizados({perfil:"financeiro"}),"pneus"),"financeiro");
+ assert.equal(moduloAutorizado([], "pneus"),null);
+});

@@ -40,3 +40,6 @@ if(modo==="preview"){
     assert.equal(tem(m),false,"Variável de cliente real incorporada no preview: "+m);
 }
 console.log("Isolamento do build "+modo+" conferido em "+js.length+" arquivos JS.");
+
+// A entrada integrada permanece restrita ao servidor de teste da CI.
+assert.equal(tem("Ambiente integrado de homologação"),false,"Interface HTTP de ensaio incorporada ao build publicado.");

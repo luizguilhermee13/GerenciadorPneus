@@ -16,7 +16,7 @@ function token(sub){
   const h=b64({alg:"HS256",typ:"JWT"})+"."+b64({role:"authenticated",sub,exp:Math.floor(Date.now()/1000)+600});
   return h+"."+createHmac("sha256",secret).update(h).digest("base64url");
 }
-test("Interfaces em navegador com API descartável, paginação, retry e gravação",{timeout:360000},async t=>{
+test("Interfaces em navegador com API descartável, paginação, retry e gravação",{timeout:420000},async t=>{
   const browser=await chromium.launch();
   t.after(()=>browser.close());
   const erros=[],chamadas=[];
@@ -196,6 +196,33 @@ test("Interfaces em navegador com API descartável, paginação, retry e gravaç
   await impFin.getByRole("button",{name:"Validar prévia"}).click();
   await impFin.getByRole("button",{name:"Confirmar",exact:true}).click();
   await impFin.getByRole("row").filter({hasText:"notas-lg.csv"}).getByRole("cell",{name:"Registrado",exact:true}).waitFor();
+  // Navegação integrada com perfis distintos por vínculo.
+  const integrado=await abrir("integrado",id(8,5),99801,{mobile:true});
+  const seletor=integrado.getByRole("combobox",{name:"Empresa e garagem",exact:true});
+  const nav=integrado.getByRole("navigation",{name:"Módulos autorizados"});
+  await seletor.selectOption(JSON.stringify(["027",99802]));
+  await integrado.getByRole("heading",{name:"Indicadores da frota",exact:true}).waitFor();
+  await nav.getByRole("button",{name:"Pneus",exact:true}).click();
+  await integrado.getByRole("cell",{name:"99801",exact:true}).waitFor();
+  assert.equal(await nav.getByRole("button",{name:"Estornos financeiros",exact:true}).count(),0);
+  assert.equal(await nav.getByRole("button",{name:"Ajustes de estoque",exact:true}).count(),0);
+  await seletor.selectOption(JSON.stringify(["27",99501]));
+  await nav.getByRole("button",{name:"Ajustes de estoque",exact:true}).waitFor();
+  assert.equal(await integrado.getByRole("cell",{name:"99801",exact:true}).count(),0);
+  await seletor.selectOption(JSON.stringify(["027",99601]));
+  await integrado.getByRole("heading",{name:"Resumo financeiro",exact:true}).waitFor();
+  await nav.getByRole("button",{name:"Importações",exact:true}).waitFor();
+  assert.equal(await nav.getByRole("button",{name:"Pneus",exact:true}).count(),0);
+  await seletor.selectOption(JSON.stringify(["027",99801]));
+  await nav.getByRole("button",{name:"Usuários e vínculos",exact:true}).waitFor();
+  assert.equal(await nav.getByRole("button",{name:"Importações",exact:true}).count(),0);
+  await nav.getByRole("button",{name:"Auditoria",exact:true}).click();
+  await integrado.getByRole("heading",{name:"Auditoria",exact:true}).waitFor();
+  assert.ok(await integrado.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+  const sessaoRev=await abrir("integrado",logOp,99801);
+  const parRev=sessaoRev.getByRole("combobox",{name:"Empresa e garagem",exact:true});
+  await parRev.selectOption(JSON.stringify(["027",99801]));
+  await sessaoRev.getByRole("heading",{name:"Indicadores da frota",exact:true}).waitFor();
   const lgAdm=id(8,4);
   const gest=await abrir("usuarios",lgAdm,99801);
   const alvo=gest.getByRole("row").filter({hasText:logOp});
@@ -205,6 +232,11 @@ test("Interfaces em navegador com API descartável, paginação, retry e gravaç
   await gest.getByRole("button",{name:"Confirmar alteração"}).click();
   await gest.getByRole("status").filter({hasText:"Alteração registrada no ambiente de teste."}).waitFor();
   await alvo.getByRole("cell",{name:"Inativo",exact:true}).waitFor();
+  await sessaoRev.getByRole("button",{name:"Atualizar permissões",exact:true}).click();
+  await sessaoRev.getByText("Escopo não autorizado. Selecione outro vínculo.",{exact:true}).waitFor();
+  assert.equal(await sessaoRev.getByRole("navigation",{name:"Módulos autorizados"}).count(),0);
+  await parRev.selectOption(JSON.stringify(["027",99802]));
+  await sessaoRev.getByRole("heading",{name:"Indicadores da frota",exact:true}).waitFor();
   await ind.getByRole("button",{name:"Atualizar dados"}).click();
   await ind.getByRole("alert").waitFor();
   const outroInd=await abrir("indicadores",logOp,99802);
