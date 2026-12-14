@@ -1,6 +1,11 @@
 import { useEffect, useMemo, useState } from "react";
 import { chaveEscopo, consultarEscopo, escopoSelecionado, obterVinculos, podeConsultar } from "../../services/escopos.js";
-import { criarAmbienteEscoposDemo, nomePerfil, identidadesDemo, nomeIdentidade } from "../../preview/escoposDemo.js";
+import { criarAmbienteEscoposDemo, nomePerfil, identidadesDemo, nomeIdentidade, usuarioDemo } from "../../preview/escoposDemo.js";
+import { consultarSucatasDemo } from "../../services/sucatasEscopo.js";
+import { consultarCorrecoesDemo } from "../../services/correcoesEscopo.js";
+import { consultarAjustesDemo } from "../../services/ajustesEscopo.js";
+import { consultarEstornosDemo } from "../../services/estornosEscopo.js";
+const nomeUsuario=id=>nomeIdentidade(identidadesDemo.find(i=>usuarioDemo(i)===id)??"");
 import GestaoVinculos from "./GestaoVinculos.jsx";
 import SucatasEscopo from "./SucatasEscopo.jsx";
 import CorrecoesEscopo from "./CorrecoesEscopo.jsx";
@@ -95,7 +100,7 @@ function Escopos({ perfil, ambiente }) {
           aria-pressed={id === selecionado} onClick={() => setModulo(id)}>{titulo}</button>)}
       </div>
       <div className="stock-offset">
-        {selecionado === "estornos" ? <EstornosEscopo key={chave} cliente={cliente} chave={chave} identidade={perfil} /> : selecionado === "ajustes" ? <AjustesEscopo key={chave} cliente={cliente} chave={chave} identidade={perfil} /> : selecionado === "correcoes" ? <CorrecoesEscopo key={chave} cliente={cliente} chave={chave} identidade={perfil} /> : selecionado === "sucatas" ? <SucatasEscopo key={chave} cliente={cliente} chave={chave} identidade={perfil} /> : selecionado ? <Dados key={JSON.stringify([chave, selecionado])} cliente={cliente} chave={chave} modulo={selecionado} identidade={perfil} />
+        {selecionado === "estornos" ? <EstornosEscopo key={chave} cliente={cliente} chave={chave} usuario={usuarioDemo(perfil)} consultar={consultarEstornosDemo} nomeUsuario={nomeUsuario} /> : selecionado === "ajustes" ? <AjustesEscopo key={chave} cliente={cliente} chave={chave} usuario={usuarioDemo(perfil)} consultar={consultarAjustesDemo} /> : selecionado === "correcoes" ? <CorrecoesEscopo key={chave} cliente={cliente} chave={chave} usuario={usuarioDemo(perfil)} consultar={consultarCorrecoesDemo} /> : selecionado === "sucatas" ? <SucatasEscopo key={chave} cliente={cliente} chave={chave} usuario={usuarioDemo(perfil)} consultar={consultarSucatasDemo} /> : selecionado ? <Dados key={JSON.stringify([chave, selecionado])} cliente={cliente} chave={chave} modulo={selecionado} identidade={perfil} />
           : <p>Nenhuma consulta disponível para este perfil.</p>}
       </div>
     </section>}

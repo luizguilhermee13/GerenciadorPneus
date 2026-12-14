@@ -7,8 +7,10 @@ db="${1:-}"
 nome="frota-postgrest-ci-$$"
 role="frota_ci_http_$$"
 iniciado=0
+vite_pid=""
 limpar(){
   local rc=$?
+  if [[ -n "$vite_pid" ]]; then kill "$vite_pid" 2>/dev/null || true; wait "$vite_pid" 2>/dev/null || true; fi
   if [[ "$iniciado" == 1 ]]; then
     if [[ "$rc" != 0 ]]; then docker logs "$nome" 2>&1 || true; fi
     docker rm -f "$nome" >/dev/null || true
@@ -31,3 +33,13 @@ docker run -d --name "$nome" --network host \
 iniciado=1
 export FROTA_HTTP_TEST_URL=http://127.0.0.1:33001
 node --test tests/postgrest-escopos.test.mjs
+# Entrada de teste fora do build publicado. Somente servidor Vite loopback.
+./node_modules/.bin/vite --mode estoque-preview --host 127.0.0.1 --port 4174 --strictPort >"$RUNNER_TEMP/frota-http-browser.log" 2>&1 &
+vite_pid=$!
+for i in {1..30}; do
+  if curl --fail --silent http://127.0.0.1:4174/tests/etapa6-http.html >/dev/null; then break; fi
+  sleep 1
+done
+curl --fail --silent http://127.0.0.1:4174/tests/etapa6-http.html >/dev/null
+export FROTA_BROWSER_PREFIX="$RUNNER_TEMP/frota-browser"
+node --test tests/etapa6-http-navegador.test.mjs
