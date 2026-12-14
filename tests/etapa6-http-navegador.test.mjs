@@ -23,6 +23,7 @@ test("Interfaces em navegador com API descartável, paginação, retry e gravaç
   async function abrir(modulo,usuario,garagem,{falhar=false,mobile=false}={}){
     const ctx=await browser.newContext({viewport:mobile?{width:360,height:800}:{width:1280,height:900}});
     const page=await ctx.newPage();
+    page.setDefaultTimeout(10000);
     page.on("pageerror",e=>erros.push(e.message));
     let falha=!!falhar;
     await ctx.route("**/*",async route=>{
@@ -79,7 +80,8 @@ test("Interfaces em navegador com API descartável, paginação, retry e gravaç
   const logOp=id(8,1),logSup=id(8,2),logConsulta=id(8,3);
   const tr=await abrir("transferencias",logOp,99801);
   await tr.getByRole("button",{name:"Nova transferência"}).click();
-  await tr.getByLabel("Pneu",{exact:true}).selectOption("99801");
+  await tr.getByRole("heading",{name:"Transferir pneu",exact:true}).waitFor();
+  await tr.locator("form").getByRole("combobox",{name:"Pneu",exact:true}).selectOption("99801");
   await tr.getByLabel("Garagem de destino").selectOption("99802");
   await tr.getByLabel("Motivo",{exact:true}).fill("Ensaio logístico");
   await tr.getByRole("button",{name:"Confirmar",exact:true}).click();
@@ -89,7 +91,8 @@ test("Interfaces em navegador com API descartável, paginação, retry e gravaç
   assert.equal(await entrada.getByRole("button",{name:"Nova transferência"}).count(),0);
   const rf=await abrir("reformadora",logOp,99801);
   await rf.getByRole("button",{name:"Nova coleta"}).click();
-  await rf.getByLabel("Pneu",{exact:true}).selectOption("99802");
+  await rf.getByRole("heading",{name:"Enviar coleta",exact:true}).waitFor();
+  await rf.locator("form").getByRole("combobox",{name:"Pneu",exact:true}).selectOption("99802");
   await rf.getByLabel("Reformadora",{exact:true}).selectOption("99801");
   await rf.getByLabel("Número da nota").fill("LG-TESTE");
   await rf.getByLabel("Motivo do envio").selectOption("CONSERTO");
