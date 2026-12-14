@@ -37,6 +37,7 @@ insert into public.pneus(uid,"Emp","Nr Pneu",dot) values
 \ir ../supabase/propostas/etapa-6-consultas-decisoes.sql
 \ir ../supabase/propostas/etapa-6-consultas-logistica.sql
 \ir ../supabase/propostas/etapa-6-consultas-painel.sql
+\ir ../supabase/propostas/etapa-6-consultas-operacoes.sql
 insert into frota_acesso.escopos(empresa,garagem_id,ativo) values
  ('027',99701,true),('27',99701,true),('027',99702,true);
 insert into frota_acesso.vinculos(usuario,empresa,garagem_id,perfil,ativo) values
@@ -137,6 +138,8 @@ begin
  or exists(select from public.listar_ajustes_resumidos_escopo('027',99701))
  or exists(select from public.listar_conferencias_ajuste_escopo('027',99701))
  or exists(select from public.listar_ajustes_elegiveis_escopo('027',99701,'a6970000-0000-4000-8000-000000000011'))
+ or exists(select from public.listar_montagens_escopo('027',99701))
+ or exists(select from public.listar_locais_retirada_escopo('027',99701))
  or exists(select from public.listar_veiculos_escopo('027',99701))
  or public.indicadores_frota_escopo('027',99701) is not null
  or exists(select from public.listar_pneus_logistica_escopo('027',99701,true))

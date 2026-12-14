@@ -66,6 +66,7 @@ insert into public.pneus(uid,"Emp","Nr Pneu",dot,vida,posicao,garagem,medida) va
 \ir ../supabase/propostas/etapa-6-consultas-decisoes.sql
 \ir ../supabase/propostas/etapa-6-consultas-logistica.sql
 \ir ../supabase/propostas/etapa-6-consultas-painel.sql
+\ir ../supabase/propostas/etapa-6-consultas-operacoes.sql
 insert into frota_acesso.escopos(empresa,garagem_id,ativo) values('027',99801,true),('027',99802,true);
 insert into frota_acesso.vinculos(usuario,empresa,garagem_id,perfil,ativo) values
  ('a6980000-0000-4000-8000-000000000001','027',99801,'operador',true),

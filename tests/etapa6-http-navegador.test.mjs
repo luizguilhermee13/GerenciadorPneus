@@ -16,7 +16,7 @@ function token(sub){
   const h=b64({alg:"HS256",typ:"JWT"})+"."+b64({role:"authenticated",sub,exp:Math.floor(Date.now()/1000)+600});
   return h+"."+createHmac("sha256",secret).update(h).digest("base64url");
 }
-test("Interfaces em navegador com API descartável, paginação, retry e gravação",{timeout:240000},async t=>{
+test("Interfaces em navegador com API descartável, paginação, retry e gravação",{timeout:300000},async t=>{
   const browser=await chromium.launch();
   t.after(()=>browser.close());
   const erros=[],chamadas=[];
@@ -136,6 +136,36 @@ test("Interfaces em navegador com API descartável, paginação, retry e gravaç
   await custos.getByText("Nenhum registro neste escopo.").waitFor();
   const negCustos=await abrir("custos",logOp,99801);
   await negCustos.getByRole("alert").waitFor();
+  const ops=await abrir("operacoes",logOp,99801);
+  await ops.getByRole("button",{name:"Nova montagem",exact:true}).click();
+  await ops.getByRole("combobox",{name:"Pneu",exact:true}).selectOption("99802");
+  await ops.getByRole("combobox",{name:"Veículo",exact:true}).selectOption(id(8,11));
+  await ops.getByRole("combobox",{name:"Posição",exact:true}).selectOption("DD");
+  await ops.getByRole("button",{name:"Confirmar operação",exact:true}).click();
+  const mont=ops.getByRole("row").filter({hasText:"99802"});
+  await mont.getByRole("cell",{name:"DD",exact:true}).waitFor();
+  await mont.getByRole("button",{name:"Registrar sulco",exact:true}).click();
+  await ops.getByLabel("Sulco (mm)",{exact:true}).fill("9");
+  await ops.getByRole("button",{name:"Confirmar operação",exact:true}).click();
+  await mont.getByRole("cell",{name:"9",exact:true}).waitFor();
+  await mont.getByRole("button",{name:"Registrar calibragem",exact:true}).click();
+  await ops.getByLabel("Pressão anterior (PSI)",{exact:true}).fill("90");
+  await ops.getByLabel("Pressão atual (PSI)",{exact:true}).fill("100");
+  await ops.getByRole("button",{name:"Confirmar operação",exact:true}).click();
+  await mont.getByRole("button",{name:"Classificar CORE",exact:true}).click();
+  await ops.getByRole("combobox",{name:"CORE",exact:true}).selectOption("true");
+  await ops.getByRole("button",{name:"Confirmar operação",exact:true}).click();
+  await mont.getByRole("cell",{name:"Sim",exact:true}).waitFor();
+  const leituraOps=await abrir("operacoes",logSup,99801);
+  await leituraOps.getByRole("cell",{name:"99802",exact:true}).waitFor();
+  assert.equal(await leituraOps.getByRole("button",{name:"Registrar sulco",exact:true}).count(),0);
+  await mont.getByRole("button",{name:"Desmontar pneu",exact:true}).click();
+  await ops.getByRole("combobox",{name:"Local de destino",exact:true}).selectOption("Estoque");
+  await ops.getByRole("button",{name:"Confirmar operação",exact:true}).click();
+  await ops.getByText("Nenhuma montagem neste escopo.",{exact:true}).waitFor();
+  const eventos=await abrir("eventos",logSup,99801);
+  await eventos.getByRole("cell",{name:"retirada",exact:true}).waitFor();
+  assert.ok(chamadas.includes("registrar_operacao_pneu_escopo"));
   const lgAdm=id(8,4);
   const gest=await abrir("usuarios",lgAdm,99801);
   const alvo=gest.getByRole("row").filter({hasText:logOp});

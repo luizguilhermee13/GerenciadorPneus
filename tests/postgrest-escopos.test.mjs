@@ -327,6 +327,14 @@ test("Data API: JWT, contratos reais, operações, estorno e revogação",{timeo
   assert.equal(trilhaImportacao.filter(r=>r.chave.includes(lote.id)).length,2);
   console.log("Contratos HTTP: transferências, reformadora e importações conferidos.");
 
+  const montagens=ok(await rpc(op,"listar_montagens_escopo",par));
+  assert.ok(montagens.some(m=>m.fogo==="99502"&&m.posicao==="DD"));
+  assert.deepEqual(ok(await rpc(sem,"listar_montagens_escopo",par)),[]);
+  assert.deepEqual(ok(await rpc(sem,"listar_locais_retirada_escopo",par)),[]);
+  negado(await rpc(null,"listar_montagens_escopo",par));
+  const bloqueado=await rpc(op,"registrar_operacao_pneu_escopo",{...par,p_fogo:"99504",p_tipo:"instalacao",p_carro:id(11),p_posicao:"DE",p_dados:{},p_observacao:null});
+  assert.equal(bloqueado.status,400);
+  assert.equal(bloqueado.error.code,"22023");
   // Revogação pela RPC administrativa, não por alteração manual do banco.
   const alvo=vinculos.find(v=>v.empresa==="027"&&v.garagem_id===99501);
   await alterarVinculoEscopo(cliente(adm),chave,{id:randomUUID(),usuario:id(1),perfil:"operador",ativo:false,revisao:alvo.revisao,motivo:"Revogação HTTP"});
