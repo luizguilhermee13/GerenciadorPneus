@@ -113,7 +113,7 @@ export function prepararCadastrosEscopo(tipo,texto,empresa){
     const registro={...r.registro,empresa:linhas[i][mapa.empresa].trim()};
     const erros=[...r.erros];
     if(registro.empresa!==empresa)erros.push("Empresa diferente do escopo.");
-    if(tipo==="carros"&&registro.ano!==undefined&&(!/^\\d{4}$/.test(registro.ano)||Number(registro.ano)<1900||Number(registro.ano)>2100))erros.push("Ano inválido.");
+    if(tipo==="carros"&&registro.ano!==undefined&&(!/^\d{4}$/.test(registro.ano)||Number(registro.ano)<1900||Number(registro.ano)>2100))erros.push("Ano inválido.");
     return {registro,erros};
   });
   return dados;

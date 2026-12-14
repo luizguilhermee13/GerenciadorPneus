@@ -1,3 +1,4 @@
+import { prepararCadastrosEscopo } from "../src/services/logisticaEscopo.js";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { centavosItem, textoSeguro } from "../src/services/valores.js";
@@ -36,4 +37,14 @@ test("a evolução da reformadora conta cada item no dia ou mês correspondente"
   assert.equal(calcularIndicadores(envio, retorno, [], 11, 2026).dadosEvolucao[29].coletados, 6200);
   const anual = calcularIndicadores(envio, retorno, [], 0, 2026).dadosEvolucao;
   assert.deepEqual(anual[10], { name: "11", coletados: 6200, entregues: 1 });
+});
+
+test("cadastros segregados preservam identificadores e validam empresa e ano",()=>{
+  const pneus=prepararCadastrosEscopo("pneus","empresa;fogo;dot;vida\n027;00001;0010;NOVO","027");
+  assert.deepEqual(pneus,[{registro:{empresa:"027",fogo:"00001",dot:"0010",vida:"NOVO"},erros:[]}]);
+  const carros=prepararCadastrosEscopo("carros","empresa;prefixo;ano\n027;00002;2020","027");
+  assert.deepEqual(carros,[{registro:{prefixo:"00002",ano:"2020",empresa:"027"},erros:[]}]);
+  assert.ok(prepararCadastrosEscopo("carros","empresa;prefixo;ano\n027;00002;1800","027")[0].erros.length);
+  assert.ok(prepararCadastrosEscopo("pneus","empresa;fogo\n27;00001","027")[0].erros.length);
+  assert.throws(()=>prepararCadastrosEscopo("pneus","empresa;fogo;uid\n027;00001;outro","027"));
 });
