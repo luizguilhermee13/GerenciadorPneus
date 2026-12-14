@@ -6,6 +6,7 @@ import { consultarCorrecoesDemo } from "../../services/correcoesEscopo.js";
 import { consultarAjustesDemo } from "../../services/ajustesEscopo.js";
 import { consultarEstornosDemo } from "../../services/estornosEscopo.js";
 const nomeUsuario=id=>nomeIdentidade(identidadesDemo.find(i=>usuarioDemo(i)===id)??"");
+const nomeUsuarioAdmin=id=>{const i=identidadesDemo.find(p=>usuarioDemo(p)===id);return i?nomeIdentidade(i)+" demo":id.endsWith("000006")?"Conta habilitada sem perfil":id.endsWith("000007")?"Operador legado":id;};
 import GestaoVinculos from "./GestaoVinculos.jsx";
 import SucatasEscopo from "./SucatasEscopo.jsx";
 import CorrecoesEscopo from "./CorrecoesEscopo.jsx";
@@ -54,7 +55,7 @@ function Dados({ cliente, chave, modulo, identidade }) {
     linhas={data.map(p => [p.empresa, p.fogo, p.vida, p.posicao, p.localizacao, p.sulco, p.situacao])} />;
   if (modulo === "usuarios") return <>
     {mensagem && <p role="status" className="fleet-muted">{mensagem}</p>}
-    <GestaoVinculos cliente={cliente} chave={chave} identidade={identidade} data={data} atualizar={salvo => {
+    <GestaoVinculos cliente={cliente} chave={chave} usuario={usuarioDemo(identidade)} nomeUsuario={nomeUsuarioAdmin} nomePerfil={nomePerfil} data={data} atualizar={salvo => {
       setMensagem(salvo === true ? "Alteração registrada na demonstração." : "");
       setResultado(null);
       setVersao(v => v + 1);

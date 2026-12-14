@@ -1,14 +1,7 @@
 import { useRef, useState } from "react";
 import { alterarVinculoEscopo, perfisEditaveis, podeEditarVinculo } from "../../services/escopos.js";
-import { nomePerfil, identidadesDemo, nomeIdentidade, usuarioDemo } from "../../preview/escoposDemo.js";
 
-function nomeUsuario(id) {
-  const identidade = identidadesDemo.find(p => usuarioDemo(p) === id);
-  if (identidade) return nomeIdentidade(identidade) + " demo";
-  return id.endsWith("000006") ? "Conta habilitada sem perfil" : id.endsWith("000007") ? "Operador legado" : id;
-}
-
-function Editor({ cliente, chave, alvo, fechar, concluir }) {
+function Editor({ cliente, chave, alvo, fechar, concluir, nomeUsuario, nomePerfil }) {
   const [perfil, setPerfil] = useState(alvo.perfil ?? "consulta");
   const [ativo, setAtivo] = useState(alvo.revisao === 0 || alvo.ativo);
   const [motivo, setMotivo] = useState("");
@@ -42,12 +35,12 @@ function Editor({ cliente, chave, alvo, fechar, concluir }) {
     <p className="fleet-muted fleet-form-full">Empresa e garagem selecionadas. Revisão {alvo.revisao}. A alteração afeta somente este par.</p>
     {erro && <p role="alert" className="fleet-error fleet-form-full">{erro}</p>}
     <label>Perfil
-      <select value={perfil} disabled={enviando || !alvo.habilitado} onChange={e => setPerfil(e.target.value)}>
+      <select aria-label="Perfil" value={perfil} disabled={enviando || !alvo.habilitado} onChange={e => setPerfil(e.target.value)}>
         {perfisEditaveis.map(p => <option key={p} value={p}>{nomePerfil(p)}</option>)}
       </select>
     </label>
     <label>Vínculo
-      <select value={String(ativo)} disabled={enviando || alvo.revisao === 0} onChange={e => setAtivo(e.target.value === "true")}>
+      <select aria-label="Vínculo" value={String(ativo)} disabled={enviando || alvo.revisao === 0} onChange={e => setAtivo(e.target.value === "true")}>
         <option value="true" disabled={!alvo.habilitado}>Ativo</option>
         <option value="false">Inativo (revogar)</option>
       </select>
@@ -62,15 +55,15 @@ function Editor({ cliente, chave, alvo, fechar, concluir }) {
     </div>
   </form>;
 }
-export default function GestaoVinculos({ cliente, chave, data, identidade, atualizar }) {
+export default function GestaoVinculos({ cliente, chave, data, usuario, nomeUsuario, nomePerfil, atualizar, modoReal=false, paginacao }) {
   const [alvo, setAlvo] = useState(null);
-  const eu = usuarioDemo(identidade);
+  const eu = usuario;
   return <>
     <div className="fleet-toolbar"><p className="fleet-muted">Contas e vínculos do escopo. Ações administrativas somente sobre contas não administrativas.</p>
       <button type="button" className="fleet-secondary" onClick={atualizar} disabled={!!alvo}>Recarregar lista</button>
     </div>
     <div className="fleet-scroll stock-offset"><table className="fleet-table">
-      <thead><tr>{["Usuário fictício","Perfil","Vínculo","Habilitação","Revisão","Ações"].map(c => <th scope="col" key={c}>{c}</th>)}</tr></thead>
+      <thead><tr>{[modoReal?"Usuário":"Usuário fictício","Perfil","Vínculo","Habilitação","Revisão","Ações"].map(c => <th scope="col" key={c}>{c}</th>)}</tr></thead>
       <tbody>{data.map(u => <tr key={u.usuario}>
         <td>{nomeUsuario(u.usuario)}{u.usuario === eu ? " (você)" : ""}</td><td>{nomePerfil(u.perfil)}</td>
         <td>{u.revisao === 0 ? "Sem vínculo" : u.ativo ? "Ativo" : "Inativo"}</td><td>{u.habilitado ? "Sim" : "Não"}</td><td>{u.revisao}</td>
@@ -78,6 +71,7 @@ export default function GestaoVinculos({ cliente, chave, data, identidade, atual
       </tr>)}</tbody>
     </table></div>
     {!data.length && <p className="fleet-muted">Nenhum vínculo disponível.</p>}
-    {alvo && <Editor key={alvo.usuario} cliente={cliente} chave={chave} alvo={alvo} fechar={() => setAlvo(null)} concluir={() => { setAlvo(null); atualizar(true); }} />}
+    {paginacao?.(!!alvo)}
+    {alvo && <Editor nomeUsuario={nomeUsuario} nomePerfil={nomePerfil} key={alvo.usuario} cliente={cliente} chave={chave} alvo={alvo} fechar={() => setAlvo(null)} concluir={() => { setAlvo(null); atualizar(true); }} />}
   </>;
 }

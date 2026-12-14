@@ -16,7 +16,7 @@ function token(sub){
   const h=b64({alg:"HS256",typ:"JWT"})+"."+b64({role:"authenticated",sub,exp:Math.floor(Date.now()/1000)+600});
   return h+"."+createHmac("sha256",secret).update(h).digest("base64url");
 }
-test("Interfaces em navegador com API descartável, paginação, retry e gravação",{timeout:180000},async t=>{
+test("Interfaces em navegador com API descartável, paginação, retry e gravação",{timeout:240000},async t=>{
   const browser=await chromium.launch();
   t.after(()=>browser.close());
   const erros=[],chamadas=[];
@@ -121,6 +121,37 @@ test("Interfaces em navegador com API descartável, paginação, retry e gravaç
   await rev.getByRole("row").filter({hasText:"cadastro-lg.csv"}).getByRole("cell",{name:"Revertido",exact:true}).waitFor();
   const sem=await abrir("importacoes",logConsulta,99801);
   await sem.getByRole("alert").waitFor();
+  const ind=await abrir("indicadores",logOp,99801);
+  await ind.getByRole("heading",{name:"Indicadores da frota"}).waitFor();
+  await ind.locator(".fleet-kpi").filter({hasText:"Total de pneus"}).getByText("1",{exact:true}).waitFor();
+  await ind.locator(".fleet-kpi").filter({hasText:"Veículos"}).getByText("1",{exact:true}).waitFor();
+  const vei=await abrir("veiculos",logOp,99801);
+  await vei.getByRole("cell",{name:"0998",exact:true}).waitFor();
+  const semVeiculo=await abrir("veiculos",logConsulta,99802);
+  await semVeiculo.getByText("Nenhum registro neste escopo.").waitFor();
+  const custos=await abrir("custos",fin,99601);
+  await custos.getByRole("cell",{name:"E6-N1",exact:true}).waitFor();
+  await custos.getByLabel("Início",{exact:true}).fill("2099-01-01");
+  await custos.getByRole("button",{name:"Filtrar período"}).click();
+  await custos.getByText("Nenhum registro neste escopo.").waitFor();
+  const negCustos=await abrir("custos",logOp,99801);
+  await negCustos.getByRole("alert").waitFor();
+  const lgAdm=id(8,4);
+  const gest=await abrir("usuarios",lgAdm,99801);
+  const alvo=gest.getByRole("row").filter({hasText:logOp});
+  await alvo.getByRole("button",{name:"Editar vínculo",exact:true}).click();
+  await gest.getByRole("combobox",{name:"Vínculo",exact:true}).selectOption("false");
+  await gest.getByLabel("Motivo da alteração").fill("Revogação pela interface");
+  await gest.getByRole("button",{name:"Confirmar alteração"}).click();
+  await gest.getByRole("status").filter({hasText:"Alteração registrada no ambiente de teste."}).waitFor();
+  await alvo.getByRole("cell",{name:"Inativo",exact:true}).waitFor();
+  await ind.getByRole("button",{name:"Atualizar dados"}).click();
+  await ind.getByRole("alert").waitFor();
+  const outroInd=await abrir("indicadores",logOp,99802);
+  await outroInd.getByRole("heading",{name:"Indicadores da frota"}).waitFor();
+  const audit=await abrir("auditoria",lgAdm,99801);
+  await audit.getByRole("cell",{name:"acesso",exact:true}).waitFor();
+  assert.equal(await audit.getByRole("columnheader",{name:"Snapshot"}).count(),0);
   for(const nome of ["transferir_pneu_escopo","enviar_coleta_escopo","retornar_coleta_escopo","importar_lote_frota_escopo","reverter_lote_frota_escopo"])assert.ok(chamadas.includes(nome),nome);
   assert.ok(chamadas.includes("registrar_sucata_pneu_decisao_escopo"));
   for(const nome of ["listar_sucatas_escopo","listar_correcoes_medicao_escopo","listar_conferencias_ajuste_escopo","listar_estornos_escopo"])assert.ok(chamadas.includes(nome),nome);

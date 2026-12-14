@@ -1,6 +1,7 @@
 // Entrada exclusiva do teste de navegador via servidor Vite local.
 // Não é referenciada pelo app nem pelo build Vercel.
 import {createRoot} from "react-dom/client";
+import PainelEscopo from "../src/pages/Etapa6/PainelEscopo.jsx";
 import LogisticaEscopo from "../src/pages/Etapa6/LogisticaEscopo.jsx";
 import SucatasEscopo from "../src/pages/Etapa6/SucatasEscopo.jsx";
 import CorrecoesEscopo from "../src/pages/Etapa6/CorrecoesEscopo.jsx";
@@ -32,4 +33,4 @@ const telas={
   estornos:<EstornosEscopo {...props} consultar={consultarEstornosEscopo} nomeUsuario={id=>id}/>,
 };
 if(!import.meta.env.DEV||location.hostname!=="127.0.0.1")throw Error("Ensaio exclusivamente local.");
-createRoot(document.getElementById("root")).render(<div className="fleet-dashboard fleet-etapa6"><h1>Ensaio HTTP descartável</h1>{telas[modulo]}</div>);
+createRoot(document.getElementById("root")).render(<div className="fleet-dashboard fleet-etapa6"><h1>Ensaio HTTP descartável</h1>{telas[modulo]??<PainelEscopo {...props} modulo={modulo}/>}</div>);
