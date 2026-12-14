@@ -278,9 +278,19 @@ test("menu integrado não combina capacidades de diferentes vínculos",async()=>
  assert.equal(ids("operador").includes("ajustes"),true);
  assert.equal(ids("supervisor").includes("ajustes"),true);
  assert.equal(ids("consulta").includes("ajustes"),false);
- assert.deepEqual(ids("financeiro"),["financeiro","estornos","custos","parcelas","importacoes"]);
+ assert.deepEqual(ids("financeiro"),["financeiro","notas","estornos","custos","parcelas","importacoes"]);
  assert.deepEqual(ids("administrador"),["usuarios","auditoria"]);
  assert.deepEqual(modulosAutorizados(null),[]);
  assert.equal(moduloAutorizado(modulosAutorizados({perfil:"financeiro"}),"pneus"),"financeiro");
  assert.equal(moduloAutorizado([], "pneus"),null);
+});
+
+test("nota manual confere centavos por item e parcelas, sem arredondamento indevido",async()=>{
+ const {validarNotaManual}=await import("../src/services/registrosManuaisEscopo.js");
+ const p={numero:"0001",emissao:"2026-12-01",fornecedor:id(1),condicao:"Prazo",total:"20.01",itens:[{categoria:id(2),descricao:"Material",quantidade:"1",unitario:"10.005"},{categoria:id(2),descricao:"Outro",quantidade:"1",unitario:"10"}],parcelas:[{vencimento:"2026-12-01",valor:"10"},{vencimento:"2026-12-30",valor:"10.01"}]};
+ const nota=validarNotaManual(p,"2026-12-14");
+ assert.equal(nota.nota.total,20.01);
+ assert.deepEqual(nota.parcelas.map(x=>x.ordem),[1,2]);
+ assert.throws(()=>validarNotaManual({...p,total:"20.00"},"2026-12-14"),/coincidir/);
+ assert.throws(()=>validarNotaManual({...p,parcelas:[{vencimento:"2026-11-30",valor:"20.01"}]},"2026-12-14"),/Parcela/);
 });

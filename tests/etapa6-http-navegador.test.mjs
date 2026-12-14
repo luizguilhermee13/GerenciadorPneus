@@ -16,7 +16,7 @@ function token(sub){
   const h=b64({alg:"HS256",typ:"JWT"})+"."+b64({role:"authenticated",sub,exp:Math.floor(Date.now()/1000)+600});
   return h+"."+createHmac("sha256",secret).update(h).digest("base64url");
 }
-test("Interfaces em navegador com API descartável, paginação, retry e gravação",{timeout:420000},async t=>{
+test("Interfaces em navegador com API descartável, paginação, retry e gravação",{timeout:480000},async t=>{
   const browser=await chromium.launch();
   t.after(()=>browser.close());
   const erros=[],chamadas=[];
@@ -196,6 +196,39 @@ test("Interfaces em navegador com API descartável, paginação, retry e gravaç
   await impFin.getByRole("button",{name:"Validar prévia"}).click();
   await impFin.getByRole("button",{name:"Confirmar",exact:true}).click();
   await impFin.getByRole("row").filter({hasText:"notas-lg.csv"}).getByRole("cell",{name:"Registrado",exact:true}).waitFor();
+  const cf=await abrir("conferencias",id(2,1),99201);
+  await cf.getByRole("button",{name:"Nova conferência",exact:true}).click();
+  const local=cf.getByRole("combobox",{name:"Local",exact:true});
+  // O catálogo está paginado; a primeira localização confirmada é E6 Outro.
+  await local.selectOption("E6 Outro");
+  await cf.getByLabel("Medida",{exact:true}).fill("275/80R22,5");
+  await cf.getByRole("button",{name:"Consultar saldo",exact:true}).click();
+  await cf.getByLabel("Físico Novos",{exact:true}).fill("0");
+  await cf.getByLabel("Físico Sem classificação",{exact:true}).fill("0");
+  await cf.getByRole("button",{name:"Confirmar conferência",exact:true}).click();
+  await cf.getByRole("status").filter({hasText:"Conferência registrada."}).waitFor();
+  await cf.getByRole("cell",{name:"E6 Outro",exact:true}).waitFor();
+  const cfSup=await abrir("conferencias",id(2,2),99201);
+  await cfSup.getByRole("cell",{name:"E6 Outro",exact:true}).waitFor();
+  assert.equal(await cfSup.getByRole("button",{name:"Nova conferência",exact:true}).count(),0);
+  const notaManual=await abrir("notas",fin,99601);
+  await notaManual.getByRole("button",{name:"Nova nota",exact:true}).click();
+  await notaManual.getByLabel("Número da nota",{exact:true}).fill("E6-MANUAL");
+  await notaManual.getByLabel("Fornecedor",{exact:true}).selectOption(id(6,11));
+  await notaManual.getByLabel("Total da nota",{exact:true}).fill("50");
+  await notaManual.getByLabel("Categoria 1",{exact:true}).selectOption(id(6,21));
+  await notaManual.getByLabel("Descrição 1",{exact:true}).fill("Material de ensaio");
+  await notaManual.getByLabel("Unitário 1",{exact:true}).fill("50");
+  await notaManual.getByLabel("Valor da parcela 1",{exact:true}).fill("20");
+  assert.equal(await notaManual.getByRole("button",{name:"Confirmar nota",exact:true}).isEnabled(),false);
+  await notaManual.getByRole("button",{name:"Adicionar parcela",exact:true}).click();
+  await notaManual.getByLabel("Valor da parcela 2",{exact:true}).fill("30");
+  await notaManual.getByRole("button",{name:"Confirmar nota",exact:true}).click();
+  await notaManual.getByRole("status").filter({hasText:"Nota registrada."}).waitFor();
+  const negNota=await abrir("notas",logOp,99801);
+  await negNota.getByRole("alert").waitFor();
+  assert.ok(chamadas.includes("registrar_conferencia_estoque_escopo"));
+  assert.ok(chamadas.includes("registrar_nota_pneu_escopo"));
   // Navegação integrada com perfis distintos por vínculo.
   const integrado=await abrir("integrado",id(8,5),99801,{mobile:true});
   const seletor=integrado.getByRole("combobox",{name:"Empresa e garagem",exact:true});
