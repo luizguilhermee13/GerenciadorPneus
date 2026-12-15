@@ -2,6 +2,7 @@ import {useEffect,useState} from "react";
 import {chaveEscopo,escopoSelecionado,obterVinculos} from "../../services/escopos.js";
 import {modulosAutorizados,moduloAutorizado} from "../../services/modulosEscopo.js";
 import {ConferenciasEscopo,NotasManuaisEscopo} from "./RegistrosManuaisEscopo.jsx";
+import CadastrosEscopo from "./CadastrosEscopo.jsx";
 import OperacoesEscopo from "./OperacoesEscopo.jsx";
 import PainelEscopo from "./PainelEscopo.jsx";
 import LogisticaEscopo from "./LogisticaEscopo.jsx";
@@ -20,6 +21,8 @@ function Conteudo({modulo,...props}){
  switch(modulo){
   case "conferencias":return <ConferenciasEscopo {...props}/>;
   case "notas":return <NotasManuaisEscopo {...props}/>;
+  case "pneus":return <CadastrosEscopo {...props} tipo="pneus"/>;
+  case "veiculos":return <CadastrosEscopo {...props} tipo="carros"/>;
   case "operacoes":return <OperacoesEscopo {...props}/>;
   case "transferencias":case "reformadora":case "importacoes":return <LogisticaEscopo {...props} modulo={modulo}/>;
   case "sucatas":return <SucatasEscopo {...props} consultar={consultarSucatasEscopo}/>;

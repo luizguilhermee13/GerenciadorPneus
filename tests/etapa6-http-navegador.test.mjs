@@ -16,7 +16,7 @@ function token(sub){
   const h=b64({alg:"HS256",typ:"JWT"})+"."+b64({role:"authenticated",sub,exp:Math.floor(Date.now()/1000)+600});
   return h+"."+createHmac("sha256",secret).update(h).digest("base64url");
 }
-test("Interfaces em navegador com API descartável, paginação, retry e gravação",{timeout:480000},async t=>{
+test("Interfaces em navegador com API descartável, paginação, retry e gravação",{timeout:540000},async t=>{
   const browser=await chromium.launch();
   t.after(()=>browser.close());
   const erros=[],chamadas=[];
@@ -256,6 +256,60 @@ test("Interfaces em navegador com API descartável, paginação, retry e gravaç
   const parRev=sessaoRev.getByRole("combobox",{name:"Empresa e garagem",exact:true});
   await parRev.selectOption(JSON.stringify(["027",99801]));
   await sessaoRev.getByRole("heading",{name:"Indicadores da frota",exact:true}).waitFor();
+  const cad=await abrir("cadastrosPneus",logOp,99801);
+  await cad.getByRole("button",{name:"Novo pneu",exact:true}).click();
+  await cad.getByLabel("Número de fogo",{exact:true}).fill("099799");
+  await cad.getByLabel("Marca",{exact:true}).fill("Marca ensaio");
+  await cad.getByLabel("DOT",{exact:true}).fill("0010");
+  await cad.getByLabel("Medida",{exact:true}).fill("275/80R22,5");
+  await cad.getByRole("button",{name:"Confirmar cadastro",exact:true}).click();
+  const novo=cad.getByRole("row").filter({hasText:"099799"});
+  await novo.getByRole("cell",{name:"Marca ensaio",exact:true}).waitFor();
+  await novo.getByRole("button",{name:"Editar",exact:true}).click();
+  assert.equal(await cad.getByLabel("Número de fogo",{exact:true}).isEnabled(),false);
+  assert.equal(await cad.getByLabel("Medida",{exact:true}).isEnabled(),false);
+  await cad.getByLabel("Marca",{exact:true}).fill("Marca corrigida");
+  await cad.getByLabel("Motivo da edição",{exact:true}).fill("Correção cadastral");
+  await cad.getByRole("button",{name:"Confirmar cadastro",exact:true}).click();
+  await novo.getByRole("cell",{name:"Marca corrigida",exact:true}).waitFor();
+  const cadastroCarro=await abrir("cadastrosCarros",logOp,99801);
+  await cadastroCarro.getByRole("button",{name:"Novo veículo",exact:true}).click();
+  await cadastroCarro.getByLabel("Prefixo",{exact:true}).fill("0997");
+  await cadastroCarro.getByLabel("Tipo do veículo",{exact:true}).fill("Carreta");
+  await cadastroCarro.getByLabel("Ano",{exact:true}).fill("2020");
+  await cadastroCarro.getByRole("button",{name:"Confirmar cadastro",exact:true}).click();
+  const carroNovo=cadastroCarro.getByRole("row").filter({hasText:"0997"});
+  await carroNovo.getByRole("cell",{name:"2020",exact:true}).waitFor();
+  await carroNovo.getByRole("button",{name:"Editar",exact:true}).click();
+  await cadastroCarro.getByLabel("Ano",{exact:true}).fill("2021");
+  await cadastroCarro.getByLabel("Motivo da edição",{exact:true}).fill("Ano conferido");
+  await cadastroCarro.getByRole("button",{name:"Confirmar cadastro",exact:true}).click();
+  await carroNovo.getByRole("cell",{name:"2021",exact:true}).waitFor();
+  const cadSup=await abrir("cadastrosPneus",logSup,99801);
+  await cadSup.getByLabel("Buscar cadastro",{exact:true}).fill("099799");
+  await cadSup.getByRole("button",{name:"Buscar",exact:true}).click();
+  await cadSup.getByRole("cell",{name:"Marca corrigida",exact:true}).waitFor();
+  assert.equal(await cadSup.getByRole("button",{name:"Editar",exact:true}).count(),0);
+  const cadOutro=await abrir("cadastrosPneus",logConsulta,99802);
+  await cadOutro.getByLabel("Buscar cadastro",{exact:true}).fill("099799");
+  await cadOutro.getByRole("button",{name:"Buscar",exact:true}).click();
+  await cadOutro.getByText("Nenhum registro neste escopo.",{exact:true}).waitFor();
+  // A API recusa revisões antigas, dados de escopo e edição por supervisor.
+  const rpcCadastro=async(usuario,nome,args)=>{
+    const res=await fetch(api+"/rpc/"+nome,{method:"POST",headers:{Authorization:"Bearer "+token(usuario),"Content-Type":"application/json"},body:JSON.stringify(args),signal:AbortSignal.timeout(10000)});
+    return {status:res.status,data:await res.json()};
+  };
+  const parCad={p_empresa:"027",p_garagem_id:99801};
+  const listaCad=await rpcCadastro(logOp,"listar_cadastros_pneus_escopo",{...parCad,p_busca:"099799"});
+  assert.equal(listaCad.status,200);
+  const atual=listaCad.data[0];
+  const pedidoCad={...parCad,p_id:id(8,101),p_tipo:"pneus",p_alvo:atual.id,p_revisao:atual.revisao,p_dados:{marca:"Marca final",dot:"0010"},p_motivo:"Teste de revisão"};
+  assert.equal((await rpcCadastro(logSup,"editar_cadastro_frota_escopo",pedidoCad)).status,403);
+  assert.equal((await rpcCadastro(logOp,"editar_cadastro_frota_escopo",{...pedidoCad,p_dados:{...pedidoCad.p_dados,garagem:"Outra"}})).status,400);
+  assert.equal((await rpcCadastro(logOp,"editar_cadastro_frota_escopo",pedidoCad)).status,200);
+  assert.equal((await rpcCadastro(logOp,"editar_cadastro_frota_escopo",pedidoCad)).status,200);
+  assert.equal((await rpcCadastro(logOp,"editar_cadastro_frota_escopo",{...pedidoCad,p_id:id(8,102)})).status,400);
+  assert.ok(chamadas.includes("editar_cadastro_frota_escopo"));
   const lgAdm=id(8,4);
   const gest=await abrir("usuarios",lgAdm,99801);
   const alvo=gest.getByRole("row").filter({hasText:logOp});

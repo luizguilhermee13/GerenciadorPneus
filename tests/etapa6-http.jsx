@@ -2,6 +2,7 @@
 // Não é referenciada pelo app nem pelo build Vercel.
 import {createRoot} from "react-dom/client";
 import {ConferenciasEscopo,NotasManuaisEscopo} from "../src/pages/Etapa6/RegistrosManuaisEscopo.jsx";
+import CadastrosEscopo from "../src/pages/Etapa6/CadastrosEscopo.jsx";
 import AmbienteEscopos from "../src/pages/Etapa6/AmbienteEscopos.jsx";
 import OperacoesEscopo from "../src/pages/Etapa6/OperacoesEscopo.jsx";
 import PainelEscopo from "../src/pages/Etapa6/PainelEscopo.jsx";
@@ -27,6 +28,8 @@ const cliente={async rpc(nome,args){
 }};
 const props={cliente,chave,usuario,modoReal:true,limite:1};
 const telas={
+  cadastrosPneus:<CadastrosEscopo {...props} tipo="pneus"/>,
+  cadastrosCarros:<CadastrosEscopo {...props} tipo="carros"/>,
   conferencias:<ConferenciasEscopo {...props}/>,
   notas:<NotasManuaisEscopo {...props}/>,
   operacoes:<OperacoesEscopo {...props}/>,
