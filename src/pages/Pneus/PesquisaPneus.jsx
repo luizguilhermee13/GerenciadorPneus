@@ -32,7 +32,7 @@ export default function PesquisaPneus({ modo="todos", operador }) {
   },[consulta,modo]);
   const paginas=Math.max(1,Math.ceil(resultado.total/tamanho));
   return <div className="fleet-dashboard">
-    <div className="fleet-toolbar"><div><h1>{modo==="estoque"?"Estoque digital — registros":"Pesquisa de pneus"}</h1><p>{resultado.total.toLocaleString("pt-BR")} registros encontrados</p></div>{operador && <Link className="fleet-action" to="/pneus/cadastro">Cadastrar pneu</Link>}</div>
+    <div className="fleet-toolbar"><div><h1>{modo==="estoque"?"Estoque digital — registros":"Pesquisa de pneus"}</h1><p>{resultado.total.toLocaleString("pt-BR")} registros encontrados</p></div><Link className="fleet-secondary" to="/pneus/sucatas">Rastreabilidade e sucatas</Link>{operador && <Link className="fleet-action" to="/pneus/cadastro">Cadastrar pneu</Link>}</div>
     {state?.mensagem && <p role="status" className="fleet-panel">{state.mensagem}</p>}
     <form className="fleet-panel fleet-filters" onSubmit={e=>{e.preventDefault();setConsulta({filtros:{...rascunho},pagina:0,versao:consulta.versao+1});}}>
       {filtros.map(([k,label])=><label key={k}>{label}<input value={rascunho[k]} onChange={e=>setRascunho(v=>({...v,[k]:e.target.value}))}/></label>)}

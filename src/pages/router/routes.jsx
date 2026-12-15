@@ -5,6 +5,7 @@ import { Routes, Route, Link, Navigate } from "react-router-dom";
 import TelaInicial from "../Home/Home";
 import HistoricoOperacional from "../Operacional/HistoricoOperacional";
 import ConferenciaEscopo from "../Estoque/ConferenciaEscopo";
+import AnaliseSucata from "../Sucatas/AnaliseSucata";
 
 // Pneus
 import PneusHome from "../Pneus/PneusHome";
@@ -68,6 +69,7 @@ export default function AppRoutes({ operador }) {
 
         {/* MÓDULO PNEUS */}
         <Route path="/pneus">
+          <Route path="sucatas" element={<AnaliseSucata operador={operador} />} />
           <Route path="cadastro" element={operador ? <AtualizarCadastro /> : <Navigate to="/pneus/busca" replace />} />
           <Route path="na-reforma" element={<Navigate to="/reformadora/atualizar" replace />} />
           <Route
