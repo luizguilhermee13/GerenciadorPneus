@@ -167,3 +167,9 @@ A [CI #72](https://github.com/luizguilhermee13/GerenciadorPneus/actions/runs/494
 - [ ] Registrar aprovação ou bloqueios antes de considerar integração produtiva.
 
 Os diretórios de saída dedicados passam a ser ignorados pelo Git para evitar inclusão acidental de artefatos locais. Isso não substitui inspeção de arquivos staged nem controles de publicação. Nenhuma alteração de código funcional, banco remoto ou main neste lote. A nova CI permanece pendente.
+
+## Lote 14 — validação defensiva de identidade e comandos locais
+
+A verificação de identidade do candidato agora rejeita sessão incompleta, resposta ausente, usuário divergente, anonimato (inclusive indicador ausente) e erro de rede sem liberar módulos. O token é encaminhado explicitamente a getUser. Testes unitários sintéticos cobrem esses cenários; é necessário confirmar o contrato do indicador is_anonymous com o Auth hospedado antes do aceite. Não há teste de login real neste lote.
+
+Comandos locais: npm run test:homologacao, npm run build:homologacao e npm run preview:homologacao (abrir /homologacao.html). O ESLint ignora somente as saídas de build dedicadas adicionais, não os arquivos-fonte. Os comandos não instalam propostas SQL nem configuram projeto remoto. CI anterior do lote 13 estava em execução ao preparar este lote; nova CI pendente. Main e banco remoto não alterados.

@@ -7,7 +7,10 @@
     "dev": "vite",
     "build": "vite build",
     "lint": "eslint .",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "build:homologacao": "vite build --mode estoque-homologacao",
+    "preview:homologacao": "vite preview --outDir dist-homologacao --host 127.0.0.1 --strictPort",
+    "test:homologacao": "node --test tests/config-homologacao.test.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.97.0",

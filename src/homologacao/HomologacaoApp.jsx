@@ -1,4 +1,5 @@
 import {useEffect,useMemo,useState} from "react";
+import {confirmarIdentidadeHomologacao} from "../services/identidadeHomologacao.js";
 import AmbienteEscopos from "../pages/Etapa6/AmbienteEscopos.jsx";
 function Entrar({cliente}){
  const [erro,setErro]=useState(""),[ocupado,setOcupado]=useState(false);
@@ -30,9 +31,9 @@ export default function HomologacaoApp({cliente,referencia}){
  useEffect(()=>{
   if(!sessao)return;
   let ativo=true;
-  cliente.auth.getUser(sessao.access_token).then(({data,error})=>{
-   if(ativo)setVerificada({sessao,versao,usuario:!error&&data.user?.id===sessao.user?.id&&!data.user.is_anonymous?data.user.id:null});
-  },()=>{if(ativo)setVerificada({sessao,versao,usuario:null});});
+  confirmarIdentidadeHomologacao(cliente.auth,sessao).then(usuario=>{
+   if(ativo)setVerificada({sessao,versao,usuario});
+  });
   return()=>{ativo=false;};
  },[cliente,sessao,versao]);
  async function sair(){
