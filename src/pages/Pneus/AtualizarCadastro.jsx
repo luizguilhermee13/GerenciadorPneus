@@ -25,7 +25,7 @@ export default function AtualizarCadastro(){
     return()=>{ativo=false;};
   },[empresa,fogo,editando]);
   async function salvar(e){
-    e.preventDefault();setErro("");setSalvando(true);
+    e.preventDefault();if(salvando)return;setErro("");setSalvando(true);
     try{
       const registro=Object.fromEntries(campos.map(([k,,tipo])=>{
         const valor=String(dados[k]??"").trim();
@@ -33,6 +33,9 @@ export default function AtualizarCadastro(){
       }));
       if(!registro["Emp"]||!registro["Nr Pneu"])throw new Error("Informe empresa e número de fogo.");
       if(!registro.dot)registro.dot="0000";
+      for (const campo of ["sulco_atual","km_rodada"]) {
+        if (registro[campo] !== null && (!Number.isFinite(registro[campo]) || registro[campo] < 0)) throw new Error("Sulco e KM devem ser números não negativos.");
+      }
       if(editando){
         if(!uid)throw new Error("Registro não carregado.");
         delete registro["Emp"];delete registro["Nr Pneu"];

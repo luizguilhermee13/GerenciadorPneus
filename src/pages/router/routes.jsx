@@ -16,7 +16,7 @@ import InventarioPneus from "../Pneus/InventarioPneus";
 import CarrosInfo from "../Carros/CarrosInfo";
 
 // Calibragem, Equipamentos, Movimentações, Controle KM
-import AtualizarCalibragem from "../Calibragem/Atualizar";
+import RegistrarFrota from "../Operacional/RegistrarFrota";
 import GraficoCalibragem from "../Calibragem/Grafico";
 import ImprimirCalibragem from "../Calibragem/Imprimir";
 import AtualizarMovimentacoes from "../Movimentacoes/Atualizar";
@@ -129,26 +129,28 @@ export default function AppRoutes({ operador }) {
         />
         <Route
           path="/controle-km"
-          element={<HistoricoOperacional key="km" modulo="km" />}
+          element={operador ? <HistoricoOperacional key="km" modulo="km" operador={operador} /> : <p className="fleet-panel">Registros de quilometragem disponíveis ao operador.</p>}
         />
 
+        <Route path="/controle-km/registrar" element={operador ? <RegistrarFrota key="km" tipo="controle-km" /> : <Navigate to="/controle-km" replace />} />
         {/* MÓDULO CALIBRAGEM */}
         <Route path="/calibragem">
           <Route
             index
-            element={<HistoricoOperacional key="calibragem" modulo="calibragem" />}
+            element={<HistoricoOperacional key="calibragem" modulo="calibragem" operador={operador} />}
           />
           <Route
             path="atualizar"
-            element={<AtualizarCalibragem />}
+            element={operador ? <RegistrarFrota key="calibragem" tipo="calibragem" /> : <Navigate to="/calibragem" replace />}
           />
+          <Route path="registros" element={operador ? <HistoricoOperacional key="calibragem-registros" modulo="calibragemRegistros" operador={operador} /> : <Navigate to="/calibragem" replace />} />
           <Route
             path="grafico"
             element={<GraficoCalibragem />}
           />
           <Route
             path="historico"
-            element={<HistoricoOperacional key="calibragem" modulo="calibragem" />}
+            element={<HistoricoOperacional key="calibragem" modulo="calibragem" operador={operador} />}
           />
           <Route
             path="imprimir"
