@@ -22,3 +22,8 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Artefatos de compilação local
+/dist-homologacao/
+/dist-homologacao-ci/
+/dist-real-ci/
