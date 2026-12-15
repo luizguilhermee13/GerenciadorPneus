@@ -251,6 +251,41 @@ test("Interfaces em navegador com API descartável, paginação, retry e gravaç
   const semItem={...reqColeta,p_id:id(6,181),p_itens:[{categoria_id:id(6,23),descricao:"Reforma",quantidade:1,unitario:60}]};
   assert.equal((await rpcFinColeta(fin,"registrar_nota_pneu_escopo",semItem)).status,400);
   assert.deepEqual((await rpcFinColeta(id(6,3),"listar_cobrancas_coleta_escopo",{...parFinColeta,p_modo:"individual"})).data,[]);
+  // Escopo independente: testa sucesso consolidado e bloqueia quantidade incorreta.
+  const finCons=id(9,1),parCons={p_empresa:"027",p_garagem_id:99901};
+  const listaCons=await rpcFinColeta(finCons,"listar_cobrancas_coleta_escopo",{...parCons,p_modo:"consolidada"});
+  assert.equal(listaCons.status,200);
+  assert.equal(listaCons.data.length,1);
+  assert.equal(listaCons.data[0].quantidade,2);
+  assert.equal(listaCons.data[0].item_id,null);
+  const erradoCons={...parCons,p_id:id(9,181),p_nota:{numero:"E6-CONS-ERRADO",emissao:dia,fornecedor_id:id(6,11),coleta_id:id(9,61),condicao:"Prazo",total:70},p_itens:[{categoria_id:id(6,23),descricao:"Reforma",quantidade:1,unitario:70}],p_parcelas:[{ordem:1,vencimento:dia,valor:70}]};
+  const recusaCons=await rpcFinColeta(finCons,"registrar_nota_pneu_escopo",erradoCons);
+  assert.equal(recusaCons.status,400);
+  assert.equal(recusaCons.data.code,"22023");
+  const cons=await abrir("notas",finCons,99901,{mobile:true});
+  await cons.getByRole("button",{name:"Nota de coleta",exact:true}).click();
+  await cons.getByRole("combobox",{name:"Tipo de cobrança",exact:true}).selectOption("consolidada");
+  const linhaCons=cons.getByRole("row").filter({hasText:"E6-FW-CONS"});
+  await linhaCons.getByRole("cell",{name:"2",exact:true}).waitFor();
+  await linhaCons.getByRole("button",{name:"Selecionar cobrança",exact:true}).click();
+  assert.equal(await cons.getByLabel("Quantidade 1",{exact:true}).inputValue(),"2");
+  assert.equal(await cons.getByLabel("Quantidade 1",{exact:true}).isEnabled(),false);
+  await cons.getByLabel("Número da nota",{exact:true}).fill("E6-CONS-NF");
+  await cons.getByLabel("Total da nota",{exact:true}).fill("140");
+  await cons.getByLabel("Unitário 1",{exact:true}).fill("70");
+  await cons.getByLabel("Valor da parcela 1",{exact:true}).fill("140");
+  await cons.getByRole("button",{name:"Confirmar nota",exact:true}).click();
+  await cons.getByRole("status").filter({hasText:"Nota registrada."}).waitFor();
+  for(const modo of ["individual","consolidada"]){
+    const fila=await rpcFinColeta(finCons,"listar_cobrancas_coleta_escopo",{...parCons,p_modo:modo});
+    assert.equal(fila.status,200);
+    assert.deepEqual(fila.data,[]);
+  }
+  const dupCons={...erradoCons,p_id:id(9,182),p_nota:{...erradoCons.p_nota,numero:"E6-CONS-DUP"},p_itens:[{...erradoCons.p_itens[0],coleta_item_id:id(9,71)}]};
+  assert.equal((await rpcFinColeta(finCons,"registrar_nota_pneu_escopo",dupCons)).status,400);
+  const resumoCons=await rpcFinColeta(finCons,"resumo_financeiro_escopo",parCons);
+  assert.equal(resumoCons.status,200);
+  assert.deepEqual(resumoCons.data,{mes:140,aberto:140});
   const negNota=await abrir("notas",logOp,99801);
   await negNota.getByRole("alert").waitFor();
   assert.ok(chamadas.includes("registrar_conferencia_estoque_escopo"));

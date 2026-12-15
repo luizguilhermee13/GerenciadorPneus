@@ -113,3 +113,29 @@ CI #68 aprovou conferências/notas manuais. As telas integradas de pneus e veíc
 ## Notas vinculadas a coletas (proposta 30)
 
 CI #69 aprovou cadastros individuais. Financeiro recebe lista paginada de cobranças elegíveis, individual ou consolidada por serviço, em projeção mínima com escopo e fornecedor/categoria confirmados; coletas mistas, incompletas ou não confirmadas são excluídas. A UI reaproveita nota manual, fixa fornecedor, categoria, quantidade e vínculo e aceita múltiplas parcelas. Uma linha de serviço por nota vinculada neste ensaio. A proposta 30 reforça a prevenção de cobrança duplicada, inclusive dentro da mesma nota, e adota quantidade consolidada igual à contagem de serviços entregues (regra candidata a confirmar na homologação). Nenhum novo grant de tabela operacional; escrita revalida tudo no servidor. Testes cobrem seleção individual, persistência, conflitos individual/consolidado, acesso negado e validação de payload. A cobrança consolidada ainda deve receber teste positivo adicional e validação de regra de negócio. Sem alterações na produção ou main. CI pendente.
+
+## Fechamento dos lotes e preparação da homologação
+
+Referência anterior: CI #69 aprovada. CI #70 e Vercel correspondem à proposta 30; ao preparar este lote a Vercel estava aprovada e a CI ainda em andamento. Não considerar uma compilação Vercel como aprovação de todos os testes.
+
+O manifesto `supabase/propostas/manifesto-etapa-6.json` registra as 30 propostas na ordem efetiva dos ensaios. Um teste sem acesso a banco compara inventário, duplicidade e ordem das duas fixtures. Não é instalador nem autorização para executar propostas remotamente. O ensaio HTTP/navegador acrescenta um escopo sintético independente para cobrança consolidada de dois serviços: rejeição de quantidade insuficiente, nota de R$ 140, fila vazia em ambas modalidades, recusa de cobrança individual posterior e saldo financeiro isolado. Nova CI pendente.
+
+### Estado e limites dos módulos candidatos
+
+| Frente | Implementação candidata | Pendência antes de liberar |
+|---|---|---|
+| Frota e estoque | Cadastro, edição descritiva, montagem, retirada, medições, conferências e ajustes | validar regras físicas, edição de dados sensíveis, locais e concorrência real |
+| Logística | Transferência, coleta, retorno, sucata, rastreabilidade por eventos | ampliar operação multi-item da UI, recusas e regras de vida; histórico completo por pneu/veículo |
+| Financeiro | Nota avulsa, cobrança por pneu ou consolidada, parcelas e estornos | nota vinculada multisserviço, gestão de catálogo, regra de quantidade consolidada e conciliação real |
+| Dados | CSV/XLSX, cinco tipos, relatórios paginados | formatos reais, volumes, exportações e reconciliação |
+| Administração | Perfis, vínculos, decisões e auditoria | Auth real, provisionamento, minimização de dados e recuperação administrativa |
+| Interface | 19 módulos integrados no ensaio | adaptar navegação produtiva, validar UX e sessão hospedada sem misturar os ambientes |
+
+### Próximo trabalho dependente de ambiente
+
+1. Escolher/autorizar um projeto Supabase de homologação distinto do produtivo; confirmar referência explicitamente. Não reativar nem criar projeto automaticamente.
+2. Autorizar inventário somente leitura do projeto atual separadamente; tratar exposição legada como frente prioritária, sem executar alteração sem aceite.
+3. Comparar esquema real com a fixture e preparar migrações revisadas em branch, mapeamento de empresa/garagem e dados sintéticos, antes de conectar o frontend hospedado.
+4. Testar Auth, RLS, catálogo de RPCs, volume, backup/restauração e todos os portões anteriores. Somente após aceite decidir integração produtiva e merge.
+
+Nenhum projeto remoto consultado/alterado neste lote; nenhum merge. A homologação ainda não começou.

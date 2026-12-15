@@ -145,4 +145,23 @@ insert into frota_acesso.vinculos(usuario,empresa,garagem_id,perfil,ativo) value
  ('a6980000-0000-4000-8000-000000000005','27',99501,'supervisor',true),
  ('a6980000-0000-4000-8000-000000000005','027',99601,'financeiro',true),
  ('a6980000-0000-4000-8000-000000000005','027',99801,'administrador',true);
+-- Escopo independente para cobrança consolidada de dois serviços.
+insert into auth.users values('a6990000-0000-4000-8000-000000000001');
+insert into public.garagens(id) values(99901);
+insert into public.pneus(uid,"Emp","Nr Pneu",dot) values
+ ('e6-cb-A','027','099901','0000'),('e6-cb-B','027','099902','0000');
+insert into public.coletas(id,numero_nota,data_envio,id_garagem,id_reformadora,status) values
+ ('a6990000-0000-4000-8000-000000000061','E6-FW-CONS',current_date,99901,99601,'FINALIZADA');
+insert into public.itens_coleta(id,id_coleta,pneu_uid,empresa_pneu,numero_fogo,status_item,destino_pneu,motivo_saida) values
+ ('a6990000-0000-4000-8000-000000000071','a6990000-0000-4000-8000-000000000061','e6-cb-A','027','099901','ENTREGUE','99901','REFORMA'),
+ ('a6990000-0000-4000-8000-000000000072','a6990000-0000-4000-8000-000000000061','e6-cb-B','027','099902','ENTREGUE','99901','REFORMA');
+insert into frota_acesso.escopos(empresa,garagem_id,ativo) values('027',99901,true);
+insert into frota_acesso.vinculos(usuario,empresa,garagem_id,perfil,ativo) values('a6990000-0000-4000-8000-000000000001','027',99901,'financeiro',true);
+insert into frota_acesso.garagens_transferencia values('027',99901,'E6 Cobrança');
+insert into frota_acesso.pneus_escopo values('e6-cb-A','027',99901),('e6-cb-B','027',99901);
+insert into frota_acesso.fornecedores_fin_escopo values('a6960000-0000-4000-8000-000000000011','027',99901);
+insert into frota_acesso.categorias_fin_escopo values('a6960000-0000-4000-8000-000000000023','027',99901);
+insert into frota_acesso.reformadoras_escopo values(99601,'027',99901);
+insert into frota_acesso.coletas_escopo values('a6990000-0000-4000-8000-000000000061','027',99901);
+insert into frota_acesso.fornecedores_reformadoras values('a6960000-0000-4000-8000-000000000011',99601,'027',99901);
 commit;

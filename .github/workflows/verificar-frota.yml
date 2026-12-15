@@ -28,7 +28,7 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run lint
-      - run: node --test tests/importacao.test.mjs tests/permissoes.test.mjs tests/escopos-frontend.test.mjs
+      - run: node --test tests/importacao.test.mjs tests/permissoes.test.mjs tests/escopos-frontend.test.mjs tests/manifesto-propostas.test.mjs
       - name: Compilar e verificar separação do build real
         run: |
           npm run build -- --mode production --manifest --outDir dist-real-ci
