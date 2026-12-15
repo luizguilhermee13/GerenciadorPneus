@@ -19,6 +19,8 @@ const menu = [
   ["/controle-km", "Controle KM", Timer],
   ["/equipamentos", "Equipamentos", Settings],
   ["/financeiro", "Financeiro", LayoutDashboard],
+  ["/importacoes", "Importações", Boxes],
+  ["/relatorios", "Relatórios", LayoutDashboard],
   ["/demo", "Demonstração", LayoutDashboard],
 ];
 

@@ -6,6 +6,8 @@ import TelaInicial from "../Home/Home";
 import HistoricoOperacional from "../Operacional/HistoricoOperacional";
 import ConferenciaEscopo from "../Estoque/ConferenciaEscopo";
 const Financeiro = lazy(() => import("../Financeiro/Financeiro"));
+const Importacoes = lazy(() => import("../Importacoes/Importacoes"));
+const RelatoriosReais = lazy(() => import("../Relatorios/RelatoriosReais"));
 import AnaliseSucata from "../Sucatas/AnaliseSucata";
 
 // Pneus
@@ -65,6 +67,8 @@ export default function AppRoutes({ operador }) {
 
         <Route path="/sulcos" element={<TelaInicial modo="sulcos" />} />
         <Route path="/estoque" element={<TelaInicial modo="estoque" />} />
+        <Route path="/importacoes" element={<Importacoes operador={operador} />} />
+        <Route path="/relatorios" element={<RelatoriosReais operador={operador} />} />
         <Route path="/financeiro" element={<Financeiro operador={operador} />} />
         <Route path="/estoque/conferencias" element={<ConferenciaEscopo operador={operador} />} />
         <Route path="/estoque/registros" element={<PesquisaPneus modo="estoque" operador={operador} />} />
