@@ -26,7 +26,7 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run lint
-      - run: node --test tests/registros-frota.test.mjs
+      - run: node --test tests/registros-frota.test.mjs tests/conferencia-escopo.test.mjs
       - run: npm run build
       - name: Validar permissões e gravações no banco descartável
         run: |

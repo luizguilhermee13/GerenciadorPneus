@@ -4,6 +4,7 @@ import { Routes, Route, Link, Navigate } from "react-router-dom";
 // Home
 import TelaInicial from "../Home/Home";
 import HistoricoOperacional from "../Operacional/HistoricoOperacional";
+import ConferenciaEscopo from "../Estoque/ConferenciaEscopo";
 
 // Pneus
 import PneusHome from "../Pneus/PneusHome";
@@ -62,6 +63,7 @@ export default function AppRoutes({ operador }) {
 
         <Route path="/sulcos" element={<TelaInicial modo="sulcos" />} />
         <Route path="/estoque" element={<TelaInicial modo="estoque" />} />
+        <Route path="/estoque/conferencias" element={<ConferenciaEscopo operador={operador} />} />
         <Route path="/estoque/registros" element={<PesquisaPneus modo="estoque" operador={operador} />} />
 
         {/* MÓDULO PNEUS */}
