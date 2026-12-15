@@ -1,4 +1,6 @@
+import { Link } from "react-router-dom";
 import { useState, useEffect } from "react";
+import { todas } from "../../services/dadosFrota";
 import { supabase } from "../../services/supabaseClient";
 import { Search, History, Loader2, Gauge } from "lucide-react";
 
@@ -15,22 +17,9 @@ function HistoricoPneusRef() {
   const buscarHistoricoEntregues = async () => {
     try {
       setLoading(true);
-      // Filtramos apenas onde status_item é ENTREGUE
-      const { data, error } = await supabase
-        .from("itens_coleta")
-        .select(
-          `
-          *,
-          coletas (
-            numero_nota,
-            id_reformadora
-          )
-        `,
-        )
-        .eq("status_item", "ENTREGUE")
-        .order("data_entrega", { ascending: false });
-
-      if (error) throw error;
+      const data = await todas("itens_coleta", "*,coletas(numero_nota,id_reformadora)",
+        q=>q.eq("status_item","ENTREGUE"));
+      data.sort((a,b)=>String(b.data_entrega ?? "").localeCompare(String(a.data_entrega ?? "")));
 
       // Buscar nomes das reformadoras para exibir no histórico
       const { data: refData, error: erroReformadoras } = await supabase
@@ -63,8 +52,8 @@ function HistoricoPneusRef() {
     return new Date(dataStr).toLocaleDateString("pt-BR", { timeZone: "UTC" });
   };
 
-  const pneusFiltrados = historico.filter((p) =>
-    p.numero_fogo?.toLowerCase().includes(busca.toLowerCase()),
+  const pneusFiltrados = historico.filter(p =>
+    [p.empresa_pneu, p.numero_fogo].filter(Boolean).join(" / ").toLowerCase().includes(busca.toLowerCase()),
   );
 
   if (erroConsulta) return <p role="alert" className="fleet-error">{erroConsulta}</p>;
@@ -135,7 +124,9 @@ function HistoricoPneusRef() {
                       </td>
                       <td className="p-6">
                         <span className="bg-red-50 text-red-600 px-4 py-2 rounded-xl text-xl font-black border border-red-100 inline-block">
-                          {item.numero_fogo}
+                          {item.pneu_uid
+                            ? <Link className="fleet-text-link" to={"/pneus/rastreio/" + encodeURIComponent(item.pneu_uid)}>{item.empresa_pneu} / {item.numero_fogo}</Link>
+                            : <span>{item.numero_fogo} · Empresa não identificada</span>}
                         </span>
                       </td>
                       <td className="p-6 text-lg font-bold text-orange-600 uppercase">

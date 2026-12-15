@@ -14,7 +14,7 @@ import {
   AlertCircle,
 } from "lucide-react";
 
-const PneusARemover = () => {
+const PneusARemover = ({ operador = false }) => {
   const [pneus, setPneus] = useState([]);
   const [loading, setLoading] = useState(true);
   const [erroConsulta, setErroConsulta] = useState("");
@@ -53,6 +53,7 @@ const PneusARemover = () => {
   }, [pneus]);
 
   const handlePaste = (e, campo) => {
+    if (!operador) return;
     const items = e.clipboardData.items;
     for (let i = 0; i < items.length; i++) {
       if (items[i].type.indexOf("image") !== -1) {
@@ -70,6 +71,7 @@ const PneusARemover = () => {
   };
 
   const handleSalvarAnalise = async () => {
+    if (!operador) return;
     const { error } = await supabase
       .from("pneus_limpeza")
       .update({
@@ -271,8 +273,7 @@ const PneusARemover = () => {
                           size={50}
                         />
                         <p className="text-xs font-black text-slate-400 uppercase leading-relaxed">
-                                                    Clique e use
-                          <span className="text-blue-500">Ctrl+V</span>
+                                                    {operador ? <>Clique e use <span className="text-blue-500">Ctrl+V</span></> : "Imagem não registrada"}
                         </p>
                       </div>
                     )}
@@ -280,12 +281,12 @@ const PneusARemover = () => {
                 </div>
               ))}
             </div>
-            <button
+            {operador ? <button
               onClick={handleSalvarAnalise}
               className="w-full mt-10 bg-slate-900 text-white py-6 rounded-[24px] font-black uppercase text-lg flex items-center justify-center gap-4 hover:bg-emerald-600 transition-all shadow-xl shadow-slate-200"
             >
                             <Save size={24} /> Confirmar Revisão
-            </button>
+            </button> : <p className="fleet-muted" role="status">Perfil Consulta: revisão somente para leitura.</p>}
           </div>
         </div>
       )}

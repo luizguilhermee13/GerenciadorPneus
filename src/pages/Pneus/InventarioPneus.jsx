@@ -11,7 +11,7 @@ import {
   Filter,
 } from "lucide-react";
 
-export default function AuditoriaInventario() {
+export default function AuditoriaInventario({ operador = false }) {
   const [carros, setCarros] = useState([]);
   const [errosConsulta, setErrosConsulta] = useState([]);
   const [garagens, setGaragens] = useState([]);
@@ -97,6 +97,7 @@ export default function AuditoriaInventario() {
   };
 
   const salvarAuditoria = async () => {
+    if (!operador) return;
     if (Object.keys(auditoria).length < posicoes.length) {
       return alert(
         "Por favor, informe o status de todas as posições antes de salvar.",
@@ -291,12 +292,12 @@ export default function AuditoriaInventario() {
                 ))}
               </div>
 
-              <button
+              {operador ? <button
                 onClick={salvarAuditoria}
                 className="w-full mt-10 bg-slate-900 text-white py-6 rounded-[30px] font-black text-xl flex items-center justify-center gap-3 hover:bg-blue-600 transition-all shadow-xl"
               >
                 <Save /> SALVAR CONFERÊNCIA
-              </button>
+              </button> : <p className="fleet-muted" role="status">Perfil Consulta: gravação de conferências não permitida.</p>}
             </div>
 
             {/* BARRA LATERAL DO PRINT */}

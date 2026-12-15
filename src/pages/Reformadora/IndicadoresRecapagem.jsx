@@ -1,5 +1,6 @@
 import { useState, useEffect, useMemo } from "react";
-import { supabase } from "../../services/supabaseClient";
+import { todas } from "../../services/dadosFrota";
+import { calcularIndicadores } from "./indicadores";
 import {
   BarChart,
   Bar,
@@ -75,29 +76,16 @@ function IndicadoresRecapagem() {
           dataFim = `${anoSelecionado}-${mesFormatado}-${ultimoDia}`;
         }
 
-        const { data: enviados, error: erroEnvios } = await supabase
-          .from("itens_coleta")
-          .select(`*, coletas!inner(data_envio)`)
-          .gte("coletas.data_envio", dataInicio)
-          .lte("coletas.data_envio", dataFim);
-
-        const { data: entregues, error: erroEntregas } = await supabase
-          .from("itens_coleta")
-          .select(`*, coletas(data_envio)`)
-          .gte("data_entrega", dataInicio)
-          .lte("data_entrega", dataFim)
-          .eq("status_item", "ENTREGUE");
-
-        const { data: pendentes, error: erroPendentes } = await supabase
-          .from("itens_coleta")
-          .select(`*, coletas!inner(data_envio)`)
-          .lt("coletas.data_envio", dataInicio)
-          .or(`data_entrega.gte.${dataInicio},data_entrega.is.null`)
-          .neq("status_item", "RECUSADO");
-
+        // Cada consulta usa um cursor próprio para não truncar períodos grandes.
+        const [enviados, entregues, pendentes] = await Promise.all([
+          todas("itens_coleta","id,valor_reforma,medida,motivo_saida,status_item,coletas!inner(data_envio)",
+            q=>q.gte("coletas.data_envio",dataInicio).lte("coletas.data_envio",dataFim)),
+          todas("itens_coleta","id,valor_reforma,data_entrega",
+            q=>q.gte("data_entrega",dataInicio).lte("data_entrega",dataFim).eq("status_item","ENTREGUE")),
+          todas("itens_coleta","id,valor_reforma,coletas!inner(data_envio)",
+            q=>q.lt("coletas.data_envio",dataInicio).or(`data_entrega.gte.${dataInicio},data_entrega.is.null`).neq("status_item","RECUSADO")),
+        ]);
         if (!ativo) return;
-        const erro = erroEnvios || erroEntregas || erroPendentes;
-        if (erro) throw erro;
         setErroConsulta("");
         setDataEnvio(enviados || []);
         setDataEntrega(entregues || []);
@@ -116,120 +104,9 @@ function IndicadoresRecapagem() {
     return () => { ativo = false; };
   }, [anoSelecionado, mesSelecionado]);
 
-  const stats = useMemo(() => {
-    const totalColetados = dataEnvio.length;
-    const totalEntregues = dataEntrega.length;
-    const qtdPendentesAnteriores = pendentesAnteriores.length;
-
-    // Financeiro
-    const custoReal = dataEntrega.reduce(
-      (acc, curr) => acc + (Number(curr.valor_reforma) || 0),
-      0,
-    );
-    const custoEnviadoMes = dataEnvio.reduce(
-      (acc, curr) => acc + (Number(curr.valor_reforma) || 0),
-      0,
-    );
-    const valorPendentesAnteriores = pendentesAnteriores.reduce(
-      (acc, curr) => acc + (Number(curr.valor_reforma) || 0),
-      0,
-    );
-    const previsaoTotal = valorPendentesAnteriores + custoEnviadoMes;
-
-    // Gráfico Financeiro
-    const dadosFinan = [
-      { name: "Real", valor: custoReal, fill: "#10b981" },
-      { name: "Previsão", valor: previsaoTotal, fill: "#3b82f6" },
-    ];
-
-    // Gráfico Quantidades (Agora com Pendentes)
-    const dadosQtd = [
-      { name: "Coletados", qtd: totalColetados, fill: "#1e293b" },
-      { name: "Entregues", qtd: totalEntregues, fill: "#10b981" },
-      { name: "Pendentes", qtd: qtdPendentesAnteriores, fill: "#f59e0b" },
-    ];
-
-    // Medidas
-    const dadosMedidas = [
-      {
-        name: "295/80R22,5",
-        quantidade: dataEnvio.filter((i) => i.medida?.includes("295")).length,
-      },
-      {
-        name: "275/80R22,5",
-        quantidade: dataEnvio.filter((i) => i.medida?.includes("275")).length,
-      },
-      {
-        name: "215/75R17,5",
-        quantidade: dataEnvio.filter((i) => i.medida?.includes("215")).length,
-      },
-    ];
-
-    const motivos = {
-      reformas: dataEnvio.filter((i) => i.motivo_saida === "REFORMA").length,
-      consertos: dataEnvio.filter((i) => i.motivo_saida === "CONSERTO").length,
-      recusados: dataEnvio.filter((i) => i.status_item === "RECUSADO").length,
-      reclamados: dataEnvio.filter((i) =>
-        ["GARANTIA", "RECLAMACAO"].includes(i.motivo_saida),
-      ).length,
-    };
-
-    const dadosPizza = [
-      { name: "Reformas", value: motivos.reformas },
-      { name: "Consertos", value: motivos.consertos },
-      { name: "Recusados", value: motivos.recusados },
-      { name: "Reclamações", value: motivos.reclamados },
-    ];
-
-    const dadosEvolucao = Array.from(
-      {
-        length:
-          mesSelecionado === 0
-            ? 12
-            : new Date(anoSelecionado, mesSelecionado, 0).getDate(),
-      },
-      (_, i) => {
-        const label = (i + 1).toString();
-        return {
-          name: label,
-          coletados: dataEnvio.filter(
-            (d) =>
-              (mesSelecionado === 0
-                ? new Date(d.coletas.data_envio).getUTCMonth()
-                : new Date(d.coletas.data_envio).getUTCDate()) ===
-              (mesSelecionado === 0 ? i : i + 1),
-          ).length,
-          entregues: dataEntrega.filter(
-            (d) =>
-              (mesSelecionado === 0
-                ? new Date(d.data_entrega).getUTCMonth()
-                : new Date(d.data_entrega).getUTCDate()) ===
-              (mesSelecionado === 0 ? i : i + 1),
-          ).length,
-        };
-      },
-    );
-
-    return {
-      totalColetados,
-      totalEntregues,
-      qtdPendentesAnteriores,
-      custoReal,
-      previsaoTotal,
-      valorPendentesAnteriores,
-      dadosPizza,
-      dadosEvolucao,
-      dadosMedidas,
-      dadosFinan,
-      dadosQtd,
-    };
-  }, [
-    dataEnvio,
-    dataEntrega,
-    pendentesAnteriores,
-    mesSelecionado,
-    anoSelecionado,
-  ]);
+  const stats = useMemo(() =>
+    calcularIndicadores(dataEnvio, dataEntrega, pendentesAnteriores, mesSelecionado, anoSelecionado),
+  [dataEnvio, dataEntrega, pendentesAnteriores, mesSelecionado, anoSelecionado]);
 
   if (loading)
     return (

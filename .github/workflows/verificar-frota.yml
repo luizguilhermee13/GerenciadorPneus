@@ -2,7 +2,12 @@ name: Verificar frota
 on: [pull_request]
 jobs:
   validar:
-    runs-on: ubuntu-latest
+    # Ambiente fixo compatível com Playwright 1.56.1; ubuntu-latest pode mudar.
+    runs-on: ubuntu-24.04
+    # Datas civis dos testes devem acompanhar o dia operacional brasileiro.
+    # PGOPTIONS vale para cada conexão psql, inclusive testes concorrentes.
+    env:
+      PGOPTIONS: '-c timezone=America/Sao_Paulo'
     services:
       postgres:
         image: postgres:16-alpine
@@ -23,10 +28,120 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run lint
-      - run: npm run build
+      - run: node --test tests/importacao.test.mjs tests/permissoes.test.mjs tests/escopos-frontend.test.mjs tests/manifesto-propostas.test.mjs tests/config-homologacao.test.mjs
+      - name: Compilar e verificar separação do build real
+        run: |
+          npm run build -- --mode production --manifest --outDir dist-real-ci
+          node tests/isolamento-build.mjs real dist-real-ci
+          rm -rf dist-real-ci
+      - name: Compilar e verificar isolamento do preview
+        env:
+          VITE_SUPABASE_URL: https://frota-isolamento.invalid
+          VITE_SUPABASE_ANON_KEY: sb_publishable_frota_ci_canario_sem_acesso
+        run: |
+          npm run build -- --mode estoque-preview --manifest
+          node tests/isolamento-build.mjs preview dist
+      - name: Compilar candidato isolado de homologação sem acesso remoto
+        env:
+          FROTA_HOMOLOGACAO_AUTORIZADA: sim
+          FROTA_HOMOLOGACAO_REF: hhhhhhhhhhhhhhhhhhhh
+          FROTA_HOMOLOGACAO_URL: https://hhhhhhhhhhhhhhhhhhhh.supabase.co
+          FROTA_HOMOLOGACAO_KEY: sb_publishable_canario_sem_acesso
+          VITE_SUPABASE_URL: https://frota-isolamento.invalid
+          VITE_SUPABASE_ANON_KEY: sb_publishable_frota_ci_canario_sem_acesso
+        run: |
+          npm run build -- --mode estoque-homologacao --manifest --outDir dist-homologacao-ci
+          node tests/isolamento-build.mjs homologacao dist-homologacao-ci
+          rm -rf dist-homologacao-ci
+      - name: Instalar navegador de homologação
+        run: |
+          npm install --prefix "$RUNNER_TEMP/frota-browser" --no-save --no-package-lock playwright@1.56.1
+          "$RUNNER_TEMP/frota-browser/node_modules/.bin/playwright" install --with-deps chromium
+      - name: Testar fluxos integrados no preview desktop e mobile
+        env:
+          FROTA_BROWSER_PREFIX: ${{ runner.temp }}/frota-browser
+          FROTA_PREVIEW_URL: http://127.0.0.1:4173
+        run: |
+          npm run preview -- --host 127.0.0.1 --port 4173 --strictPort > "$RUNNER_TEMP/frota-preview.log" 2>&1 &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true; cat "$RUNNER_TEMP/frota-preview.log"' EXIT
+          for i in {1..30}; do
+            if curl --fail --silent http://127.0.0.1:4173/etapa-6 > /dev/null; then break; fi
+            sleep 1
+          done
+          curl --fail --silent http://127.0.0.1:4173/etapa-6 > /dev/null
+          node --test tests/preview-navegador.test.mjs
       - name: Validar permissões e gravações no banco descartável
         run: |
           psql -h 127.0.0.1 -U postgres -v ON_ERROR_STOP=1 \
             -f tests/rls-fixture.sql \
             -f supabase/migrations/202611280001_acesso_frota.sql \
-            -f tests/rls-acesso.sql
+            -f tests/rls-acesso.sql \
+            -f supabase/migrations/202611290001_conferencia_estoque.sql \
+            -f supabase/migrations/202611290002_regras_conferencia.sql \
+            -f tests/estoque.sql \
+            -f supabase/migrations/202611290003_operacao_pneus.sql \
+            -f tests/operacao-pneus.sql \
+            -f supabase/migrations/202611300001_rastreio_coletas.sql \
+            -f supabase/migrations/202611300002_sucateamento.sql \
+            -f tests/sucateamento.sql \
+            -f supabase/migrations/202611300003_financeiro.sql \
+            -f supabase/migrations/202611300004_importacoes.sql \
+            -f tests/financeiro-importacoes.sql \
+            -f supabase/migrations/202611300005_consolidacao.sql \
+            -f tests/consolidacao.sql \
+            -f tests/calibragem-volume.sql
+      - name: Testar retornos concorrentes
+        run: PGHOST=127.0.0.1 PGUSER=postgres bash tests/concorrencia.sh
+      - name: Validar catálogo e isolamento de escopos (Etapa 6.2)
+        run: psql -X -h 127.0.0.1 -U postgres -v ON_ERROR_STOP=1 -f tests/escopos.sql
+      - name: Ensaiar leitura segregada de pneus e veículos (Etapa 6.2)
+        run: psql -X -h 127.0.0.1 -U postgres -v ON_ERROR_STOP=1 -f tests/leitura-frota-escopos.sql
+      - name: Ensaiar leitura segregada de montagens e eventos (Etapa 6.2)
+        run: psql -X -h 127.0.0.1 -U postgres -v ON_ERROR_STOP=1 -f tests/leitura-operacao-escopos.sql
+      - name: Ensaiar leitura segregada de estoque e conferências (Etapa 6.2)
+        run: psql -X -h 127.0.0.1 -U postgres -v ON_ERROR_STOP=1 -f tests/leitura-estoque-escopos.sql
+      - name: Ensaiar leitura segregada de reformadora e sucateamento (Etapa 6.2)
+        run: psql -X -h 127.0.0.1 -U postgres -v ON_ERROR_STOP=1 -f tests/leitura-reformadora-escopos.sql
+      - name: Ensaiar leitura segregada do financeiro (Etapa 6.2)
+        run: psql -X -h 127.0.0.1 -U postgres -v ON_ERROR_STOP=1 -f tests/leitura-financeiro-escopos.sql
+      - name: Ensaiar leitura segregada de importações e relatórios (Etapa 6.2)
+        run: psql -X -h 127.0.0.1 -U postgres -v ON_ERROR_STOP=1 -f tests/leitura-relatorios-escopos.sql
+      - name: Ensaiar isolamento de históricos legados (Etapa 6.2)
+        run: psql -X -h 127.0.0.1 -U postgres -v ON_ERROR_STOP=1 -f tests/leitura-legados-escopos.sql
+      - name: Ensaiar escrita segregada de operações de pneus (Etapa 6.2)
+        run: psql -X -h 127.0.0.1 -U postgres -v ON_ERROR_STOP=1 -f tests/escrita-operacao-escopos.sql
+      - name: Ensaiar escrita segregada de conferências (Etapa 6.2)
+        run: psql -X -h 127.0.0.1 -U postgres -v ON_ERROR_STOP=1 -f tests/escrita-estoque-escopos.sql
+      - name: Ensaiar solicitação e aprovação de ajustes de estoque (Etapas 6.2 e 6.5)
+        run: psql -X -h 127.0.0.1 -U postgres -v ON_ERROR_STOP=1 -f tests/ajustes-estoque-escopos.sql
+      - name: Ensaiar transferências segregadas entre garagens (Etapa 6.2)
+        run: psql -X -h 127.0.0.1 -U postgres -v ON_ERROR_STOP=1 -f tests/transferencias-escopos.sql
+      - name: Ensaiar envio e retorno segregados da reformadora (Etapa 6.2)
+        run: psql -X -h 127.0.0.1 -U postgres -v ON_ERROR_STOP=1 -f tests/escrita-reformadora-escopos.sql
+      - name: Ensaiar sucateamento segregado e aprovação independente (Etapas 6.2 e 6.5)
+        run: psql -X -h 127.0.0.1 -U postgres -v ON_ERROR_STOP=1 -f tests/escrita-sucatas-escopos.sql
+      - name: Ensaiar lançamentos e pagamentos financeiros segregados (Etapa 6.2)
+        run: psql -X -h 127.0.0.1 -U postgres -v ON_ERROR_STOP=1 -f tests/escrita-financeiro-escopos.sql
+      - name: Ensaiar importações segregadas e reversão limitada (Etapa 6.2)
+        run: psql -X -h 127.0.0.1 -U postgres -v ON_ERROR_STOP=1 -f tests/escrita-importacoes-escopos.sql
+      - name: Ensaiar gestão segregada de vínculos (Etapa 6.3)
+        run: psql -X -h 127.0.0.1 -U postgres -v ON_ERROR_STOP=1 -f tests/administracao-escopos.sql
+      - name: Ensaiar provisionamento confiável e revogação (Etapa 6.3)
+        run: psql -X -h 127.0.0.1 -U postgres -v ON_ERROR_STOP=1 -f tests/provisionamento-escopos.sql
+      - name: Ensaiar consulta central segregada de auditoria (Etapa 6.4)
+        run: psql -X -h 127.0.0.1 -U postgres -v ON_ERROR_STOP=1 -f tests/auditoria-escopos.sql
+      - name: Ensaiar rejeição e cancelamento de sucatas (Etapa 6.5)
+        run: psql -X -h 127.0.0.1 -U postgres -v ON_ERROR_STOP=1 -f tests/decisoes-sucata-escopos.sql
+      - name: Ensaiar correções auditadas de medições (Etapa 6.5)
+        run: psql -X -h 127.0.0.1 -U postgres -v ON_ERROR_STOP=1 -f tests/correcoes-medicao-escopos.sql
+      - name: Ensaiar estornos auditados de quitação (Etapa 6.5)
+        run: psql -X -h 127.0.0.1 -U postgres -v ON_ERROR_STOP=1 -f tests/estornos-financeiros-escopos.sql
+      - name: Auditar superfície cumulativa e revogação (Etapa 6.7)
+        run: psql -X -h 127.0.0.1 -U postgres -v ON_ERROR_STOP=1 -f tests/seguranca-integrada-escopos.sql
+      - name: Testar concorrência e integração HTTP em banco descartável
+        env:
+          PGHOST: 127.0.0.1
+          PGUSER: postgres
+          FROTA_TESTE_DESCARTAVEL: '1'
+        run: bash tests/concorrencia-escopos.sh

@@ -11,6 +11,8 @@ grant usage on schema auth to authenticated;
 create table public.pneus (
   uid text primary key, "Emp" text not null, "Nr Pneu" text not null,
   dot text not null, marca text, medida text, vida text, desenho text,
+  posicao text, localizacao text, garagem text, status_pneu text,
+  sulco_atual numeric, km_rodada numeric,
   unique ("Emp", "Nr Pneu")
 );
 insert into public.pneus (uid,"Emp","Nr Pneu",dot,marca) values ('27-001', '27', '001', '0000', 'Exemplo');
@@ -47,7 +49,7 @@ create table public.itens_coleta (
   id uuid primary key default gen_random_uuid(),
   id_coleta uuid references public.coletas(id) on delete cascade,
   numero_fogo text, medida text, marca text, modelo text, desenho text, dot text,
-  vida text, valor_reforma numeric, motivo_saida text,
+  vida text, valor_reforma numeric, motivo_saida text, data_entrega date, sulco text, destino_pneu text,
   status_item text check (status_item in ('NA REFORMADORA','ENTREGUE','RECUSADO'))
 );
 create table public.frota_registros (
@@ -66,3 +68,7 @@ create trigger trigger_limpar_estoque before insert or update on public.pneus
 create function public.contar_pneus_reforma() returns int language sql as $$ select 1 $$;
 create function public.contar_total_pneus() returns bigint language sql as $$ select count(*) from public.pneus $$;
 create function public.mover_pneu_para_estoque(text,text) returns int language sql as $$ select 1 $$;
+
+alter table public.carros add column garagem_nome text;
+alter table public.carros add column status text;
+alter table public.calibragem add column id_carro uuid, add column data_calibragem date;

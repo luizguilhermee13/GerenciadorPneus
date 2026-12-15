@@ -1,135 +1,75 @@
-Projeto feito para automatizar e agilizar processos do dia a dia na minha rotina de trabalho, tudo que está sendo desenvolvido nele eu utilizo planilhas com a extensão AppScript para automatizar,mas estou mesclando um pouco do conhecimento que tenho com a minha rotina de trabalho.
+# GerenciadorPneus
 
-Estrutura do projeto
+Sistema interno para rastrear pneus de frotas de ônibus, do estoque à
+montagem, recapagem, baixa e controle de custos. O projeto também serve
+como referência de estudo da integração entre uma aplicação React e
+um banco PostgreSQL com políticas de acesso.
 
-src/pages/
-├── Cadastro/
-│ ├── CadastroCarros.jsx
-│ ├── CadastroPneus.jsx
-│ ├── Pesquisa.jsx
-├── Calibragem/
-│ ├── Calibragem.jsx
-│ ├── Atualizar.jsx
+## Executar localmente
 
-│ ├── Grafico.jsx
-│ ├── Historico.jsx
+Requer Node.js 24 e npm. Docker ou PostgreSQL 16+ é útil para a suíte SQL.
 
-│ ├── Imprimir.jsx
+```bash
+npm ci
+npm run dev -- --mode estoque-preview
+```
 
-├── Carros/
-│ ├── CarrosInfo.jsx
+O modo demonstrativo oferece os perfis Operador e Consulta e dados fictícios
+em memória. Recarregar a página restaura o cenário inicial.
 
-├── Components/
-│ ├── CarrosInfo.jsx
+Para conectar o aplicativo a uma base de **homologação**, copie
+[`.env.example`](.env.example) para `.env.local` e preencha a URL e a chave
+publicável ou `anon` desse projeto. Execute `npm run dev` sem o modo de
+demonstração. Configure as mesmas variáveis no ambiente de implantação
+adequado. Use credenciais administrativas somente em ferramentas de backend.
+Para preparar o projeto Supabase, siga o [roteiro de homologação](docs/homologacao.md).
 
-│ ├── CardNavegacao.jsx
+## Arquitetura
 
-│ ├── GraficoGenerico.jsx
+| Caminho | Responsabilidade |
+|---|---|
+| `src/App.jsx` e `src/pages/router/` | Sessão, layout, navegação e carregamento de rotas |
+| `src/pages/` | Fluxos e telas organizados por módulo |
+| `src/services/` | Cliente Supabase, leitura paginada, importação, exportação e regras compartilhadas |
+| `src/preview/` | Adaptador fictício usado somente no build de demonstração |
+| `supabase/migrations/` | RLS, grants, índices, validações e transações PostgreSQL |
+| `tests/` | Fixtures e testes JavaScript, SQL e de concorrência |
+| `public/exemplos/` | Arquivos CSV e XLSX fictícios |
 
-│ ├── Header.jsx
+React Router controla a navegação, Supabase Auth gerencia sessão e renovação,
+e a API usa a sessão corrente do usuário. A interface esconde ações de escrita
+para o perfil de consulta. O banco reaplica os limites independentemente da
+interface. As páginas financeiras, operacionais, de importação e relatório são
+carregadas conforme a navegação. O suporte XLSX é carregado na primeira ação
+que usa Excel. O OCR é uma integração externa separada e fica desativado no
+preview fictício.
 
-│ ├── Sidebar.jsx
+## Módulos e regras
 
-│ ├── TabelaGenerica.jsx
+- **Visão geral e estoque.** Conferência física por localização, garagem,
+  medida e categoria. Divergências e justificativas permanecem no histórico,
+  sem alterar a quantidade cadastrada.
+- **Frota e operação.** Montagens confirmadas por veículo e posição,
+  instalação, retirada, sulco, calibragem e classificação CORE explícita.
+- **Reformadora e sucateamento.** Envio e retorno transacionais, itens
+  vinculados por pneu e fluxo de análise, aprovação e baixa.
+- **Custos e dados.** Fornecedores, notas, itens, parcelas, pagamentos,
+  arquivos de importação e relatórios paginados com CSV, Excel e impressão.
 
-├── Equipamentos/
-│ ├── Equipamentos.jsx
+O [manual e as regras das etapas](docs/reestruturacao.md) descrevem os fluxos.
+O [dicionário e a matriz de acesso](docs/seguranca-e-dados.md) registram
+fontes, limites de dados e a contenção prioritária.
 
-├── Home/
-│ ├── Home.jsx
-├── Movimentacoes/
-│ ├── Atualizar.jsx
+## Verificações
 
-│ ├── Grafico.jsx
+```bash
+npm run lint
+npm run build
+npm run build -- --mode estoque-preview
+node --test tests/importacao.test.mjs
+```
 
-│ ├── Historico.jsx
-
-│ ├── Movimentacoes.jsx
-
-├── NumeroFogo/
-│ ├── NumeroFogo.jsx
-
-├── Pneus/
-│ ├── PneusInfo.jsx
-├── Reformadora/
-
-│ ├── components/
-
-│ ├── ├── CabecalhoColeta.jsx
-
-│ ├── ├── ResumoColeta.jsx
-
-│ ├── ├── TabelaPneus.jsx
-
-│ ├── hooks/
-
-│ ├── ├── useColeta.js
-
-│ ├── utils/
-
-│ ├── ├── formatadores.js
-
-│ ├── ├── validacoes.js
-│ ├── ReformadoraHome.jsx
-│ ├── Coleta.jsx
-
-│ ├── ColetaFeitas.jsx
-
-│ ├── DadosImportantes.jsx
-
-│ ├── HistoricoPneusRef.jsx
-
-│ ├── PneusEntregues.jsx
-
-│ ├── PneusNaReformadora.jsx
-
-├── router/
-│ ├── routes.jsx
-
-## Autenticação e homologação
-
-A aplicação usa Supabase Auth com e-mail e senha. No projeto de homologação,
-provisione as contas pelo painel ou pela API administrativa. Configure
-`app_metadata.frota_perfil` como `consulta` ou `operador` no servidor. Uma
-conta sem perfil fica bloqueada até a liberação. O marcador booleano legado
-`app_metadata.frota_operador` continua aceito. Após mudar o perfil, renove a
-sessão para receber o JWT atualizado.
-
-Os dois perfis leem a frota inteira. Esta versão pressupõe um ambiente interno
-com um único escopo de acesso. Para segregar empresas ou garagens, defina os
-vínculos e acrescente políticas por linha antes de liberar essas contas.
-As operações de cadastro, auditoria e recapagem exigem o perfil operador.
-
-Use `VITE_SUPABASE_URL` e `VITE_SUPABASE_ANON_KEY` do projeto de homologação.
-A chave administrativa nunca deve ser colocada em variáveis `VITE_*`.
-Aplique `supabase/migrations/202611280001_acesso_frota.sql` primeiro a uma
-cópia de homologação com as tabelas, views, funções legadas e sequências existentes. A migração pressupõe
-PostgreSQL 15 ou superior e é transacional. Se faltar algum objeto esperado,
-corrija a diferença de schema antes de aplicar a migração.
-
-Antes da publicação, confira permissões, políticas preexistentes, sequências
-ligadas às tabelas, views e funções de API, incluindo o acesso das integrações
-legadas. A migração restringe as duas views agregadas e retira o acesso de
-cliente às três RPCs legadas com `SECURITY DEFINER`, preservando a execução
-para `service_role`. Migre consumidores dessas RPCs para consultas de sessão
-ou integrações de backend autorizadas antes da troca. A inserção existente
-em `frota_registros` mantém os privilégios por coluna e exige a autoria da sessão.
-A inserção em `pneus_limpeza` permanece disponível para operadores.
-Valide com uma conta de cada perfil e confirme a recusa de uma chamada
-anônima, leitura autorizada, cadastro e edição de um pneu de teste e os fluxos
-de inventário e recapagem. Coordene a ativação da migração com a entrega da
-versão autenticada para evitar interrupção do frontend antigo.
-
-O teste SQL usa PostgreSQL descartável, conforme o workflow
-`verificar-frota.yml`. A demonstração no menu usa dados locais no navegador.
-Os históricos operacionais mantêm as consultas atuais. O formulário
-experimental de operações do PR original fica disponível na demonstração.
-
-O envio de coleta depende da RPC `registrar_coleta_frota_v2`, instalada pela
-mesma migração. Ela grava cabeçalho, itens e pneus numa única transação usando
-o índice único existente em `("Emp", "Nr Pneu")` e preserva UIDs legados.
-Em homologação, verifique o comportamento do gatilho de estoque, chaves
-estrangeiras, histórico e integrações OCR. Códigos de empresa são texto:
-`27` e `027` existem no esquema real e permanecem distintos. Os itens da
-coleta continuam guardando apenas o número de fogo, conforme o esquema atual;
-use o par empresa/fogo ao atualizar o cadastro de pneus.
+A suíte SQL deve rodar em uma base **descartável e vazia**. O
+[workflow](.github/workflows/verificar-frota.yml) lista a ordem exata dos
+arquivos e executa a regressão e o teste de duas sessões concorrentes. Veja a
+[revisão técnica da Etapa 5](docs/revisao-tecnica.md) para métricas e pendências.

@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 import { carroService } from "../../services/carroService";
 import {
   Car,
@@ -85,6 +86,7 @@ export default function CarrosInfo() {
               key={carro.id}
               className="bg-white rounded-[32px] p-6 shadow-sm border border-slate-100 hover:shadow-xl transition-all group relative"
             >
+              <Link className="fleet-text-link" to={"/carros/" + carro.id}>Ver detalhes</Link>
               {/* STATUS BADGE */}
               <div className="absolute top-6 right-6">
                 <span

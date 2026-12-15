@@ -7,19 +7,20 @@
     "dev": "vite",
     "build": "vite build",
     "lint": "eslint .",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "build:homologacao": "vite build --mode estoque-homologacao",
+    "preview:homologacao": "vite preview --outDir dist-homologacao --host 127.0.0.1 --strictPort",
+    "test:homologacao": "node --test tests/config-homologacao.test.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.97.0",
     "@tailwindcss/vite": "^4.1.18",
-    "axios": "^1.13.5",
-    "html2canvas": "^1.4.1",
+    "exceljs": "^4.4.0",
     "lucide-react": "^0.574.0",
     "react": "^19.2.0",
     "react-dom": "^19.2.0",
     "react-router-dom": "^7.13.0",
     "recharts": "^3.7.0",
-    "sharp": "^0.34.5",
     "tailwindcss": "^4.1.18"
   },
   "devDependencies": {
@@ -32,5 +33,10 @@
     "eslint-plugin-react-refresh": "^0.4.24",
     "globals": "^16.5.0",
     "vite": "^7.2.4"
+  },
+  "overrides": {
+    "exceljs": {
+      "uuid": "11.1.1"
+    }
   }
 }

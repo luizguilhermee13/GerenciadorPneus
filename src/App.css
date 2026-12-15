@@ -54,3 +54,47 @@
 .fleet-signin-form h1 { font-size:1.4rem; font-weight:800; }
 .fleet-signout { margin-left:auto; }
 .fleet-signin :focus-visible, .fleet-signout:focus-visible { outline:2px solid #2563eb; outline-offset:3px; }
+
+.stock-actions { display:flex; gap:10px; flex-wrap:wrap; }
+.stock-offset { margin-top:14px; }
+.stock-rules { margin:10px 0 16px; display:grid; gap:6px; font-size:14px; }
+.fleet-form select, .stock-offset input { border:1px solid var(--fleet-border); border-radius:6px; background:#f8fafc; padding:8px; max-width:100%; }
+.stock-offset input[type=number] { width:110px; }
+.fleet-distribution { display:grid; gap:10px; }
+.fleet-distribution li div { display:flex; justify-content:space-between; gap:8px; font-size:14px; }
+.fleet-distribution meter { width:100%; height:10px; accent-color:var(--fleet-primary); }
+.fleet-operational-total { color:#006666; font-size:2rem; display:block; }
+.fleet-nav-section { display:grid; gap:3px; }
+.fleet-nav-section + .fleet-nav-section { border-top:1px solid var(--fleet-border); margin-top:6px; padding-top:8px; }
+.fleet-nav-section > p { padding:3px 12px; color:#4b5563; font-size:12px; font-weight:650; }
+
+.report-print { display:none; }
+@media print {
+  body:has(.report-print) .fleet-sidebar,
+  body:has(.report-print) .fleet-header,
+  body:has(.report-print) .report-controls,
+  body:has(.report-print) .report-screen { display:none; }
+  body:has(.report-print) .fleet-shell { display:block; background:white; }
+  .report-print { display:table; white-space:normal; }
+  .report-print tr { break-inside:avoid; }
+}
+
+.fleet-skip-link { position: fixed; z-index: 60; top: .5rem; left: .5rem; transform: translateY(-200%); background: white; padding: .75rem; }
+.fleet-skip-link:focus { transform: none; }
+.fleet-shell :is(a, button, input, select, summary):focus-visible { outline: 2px solid #2563eb; outline-offset: 3px; }
+@media (prefers-reduced-motion: reduce) { .fleet-sidebar { transition: none; } }
+
+/* Contenção das interfaces demonstrativas: as tabelas rolam dentro do painel. */
+.fleet-etapa6 { grid-template-columns:minmax(0,1fr); min-width:0; }
+.fleet-etapa6 .fleet-scroll { min-width:0; max-width:100%; }
+.fleet-etapa6 .fleet-filters label,.fleet-etapa6 .fleet-form label { min-width:0; max-width:100%; }
+.fleet-etapa6 .fleet-filters select,.fleet-etapa6 .fleet-form select { min-width:0; width:100%; }
+.fleet-etapa6 .fleet-form { grid-template-columns:repeat(auto-fit,minmax(min(190px,100%),1fr)); }
+.fleet-etapa6 .fleet-kpis { grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr)); }
+.fleet-etapa6 .fleet-toolbar > div { min-width:0; overflow-wrap:anywhere; }
+.fleet-etapa6 .fleet-form-full { min-width:0; overflow-wrap:anywhere; }
+.fleet-etapa6 :is(.fleet-secondary,.fleet-action) { max-width:100%; white-space:normal; }
+@media (max-width:480px) {
+  .fleet-etapa6 .fleet-filters label { flex:1 1 100%; }
+  .fleet-etapa6 .fleet-kpis { grid-template-columns:repeat(auto-fit,minmax(min(130px,100%),1fr)); }
+}

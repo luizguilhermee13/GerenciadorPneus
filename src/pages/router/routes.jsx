@@ -33,6 +33,13 @@ const IndicadoresRecapagem = lazy(() => import("../Reformadora/IndicadoresRecapa
 
 import { modulos } from "../Operacoes/painel";
 
+const DetalheOperacional = lazy(() => import("../Operacao/OperacaoPneus").then(m => ({ default: m.DetalheOperacional })));
+const HistoricoPneus = lazy(() => import("../Operacao/OperacaoPneus").then(m => ({ default: m.HistoricoPneus })));
+const Financeiro = lazy(() => import("../Financeiro/Financeiro"));
+const Importacoes = lazy(() => import("../Importacoes/Importacoes"));
+const Relatorios = lazy(() => import("../Relatorios/Relatorios"));
+const Sucatas = lazy(() => import("../Sucatas/Sucatas"));
+const Conferencias = lazy(() => import("../Estoque/Conferencias"));
 const Operacoes = lazy(() => import("../Operacoes/Operacoes"));
 const Pagina404 = () => (
   <div className="min-h-screen flex flex-col items-center justify-center bg-gray-50 p-8 text-center">
@@ -60,8 +67,17 @@ export default function AppRoutes({ operador }) {
           element={<TelaInicial />}
         />
 
-        <Route path="/sulcos" element={<TelaInicial modo="sulcos" />} />
-        <Route path="/estoque" element={<TelaInicial modo="estoque" />} />
+        <Route path="/sulcos" element={<HistoricoPneus key="sulco" tipo="sulco" />} />
+        <Route path="/sulcos/resumo" element={<TelaInicial modo="sulcos" />} />
+        <Route path="/carros/:carro" element={<DetalheOperacional key="carro" operador={operador} />} />
+        <Route path="/pneus/rastreio/:uid" element={<DetalheOperacional key="pneu" operador={operador} />} />
+        <Route path="/custos" element={<Financeiro operador={operador} />} />
+        <Route path="/importacoes" element={<Importacoes operador={operador} />} />
+        <Route path="/relatorios" element={<Relatorios />} />
+        <Route path="/sucateamento" element={<Sucatas operador={operador} />} />
+        <Route path="/estoque" element={<Conferencias operador={operador} />} />
+        <Route path="/estoque/resumo" element={<TelaInicial modo="estoque" />} />
+        <Route path="/estoque/localizacoes" element={<PesquisaPneus modo="localizacao" operador={operador} />} />
         <Route path="/estoque/registros" element={<PesquisaPneus modo="estoque" operador={operador} />} />
 
         {/* MÓDULO PNEUS */}
@@ -70,7 +86,7 @@ export default function AppRoutes({ operador }) {
           <Route path="na-reforma" element={<Navigate to="/reformadora/atualizar" replace />} />
           <Route
             index
-            element={<PneusHome />}
+            element={<PneusHome operador={operador} />}
           />
           <Route
             path="busca"
@@ -78,11 +94,11 @@ export default function AppRoutes({ operador }) {
           />
           <Route
             path="inventario"
-            element={<InventarioPneus />}
+            element={<InventarioPneus operador={operador} />}
           />
           <Route
             path="remover"
-            element={<PneusARemover />}
+            element={<PneusARemover operador={operador} />}
           />
           <Route
             path="editar/:empresa/:fogo"
@@ -94,7 +110,7 @@ export default function AppRoutes({ operador }) {
         <Route path="/reformadora">
           <Route
             index
-            element={<ReformadoraHome />}
+            element={<ReformadoraHome operador={operador} />}
           />
           <Route
             path="enviar"
@@ -102,11 +118,11 @@ export default function AppRoutes({ operador }) {
           />
           <Route
             path="atualizar"
-            element={<AtualizarColeta />}
+            element={<AtualizarColeta operador={operador} />}
           />
           <Route
             path="consultar"
-            element={<ColetasFeitas />}
+            element={<ColetasFeitas operador={operador} />}
           />
           <Route
             path="dados-importantes"
@@ -136,7 +152,7 @@ export default function AppRoutes({ operador }) {
         <Route path="/calibragem">
           <Route
             index
-            element={<HistoricoOperacional key="calibragem" modulo="calibragem" />}
+            element={<HistoricoPneus key="calibragem" tipo="calibragem" />}
           />
           <Route
             path="atualizar"
@@ -160,7 +176,7 @@ export default function AppRoutes({ operador }) {
         <Route path="/movimentacoes">
           <Route
             index
-            element={<HistoricoOperacional key="movimentacoes" modulo="movimentacoes" />}
+            element={<HistoricoPneus key="movimentacoes" tipo="movimentacoes" />}
           />
           <Route
             path="atualizar"
