@@ -5,6 +5,7 @@ import { Routes, Route, Link, Navigate } from "react-router-dom";
 import TelaInicial from "../Home/Home";
 import HistoricoOperacional from "../Operacional/HistoricoOperacional";
 import ConferenciaEscopo from "../Estoque/ConferenciaEscopo";
+const Financeiro = lazy(() => import("../Financeiro/Financeiro"));
 import AnaliseSucata from "../Sucatas/AnaliseSucata";
 
 // Pneus
@@ -64,6 +65,7 @@ export default function AppRoutes({ operador }) {
 
         <Route path="/sulcos" element={<TelaInicial modo="sulcos" />} />
         <Route path="/estoque" element={<TelaInicial modo="estoque" />} />
+        <Route path="/financeiro" element={<Financeiro operador={operador} />} />
         <Route path="/estoque/conferencias" element={<ConferenciaEscopo operador={operador} />} />
         <Route path="/estoque/registros" element={<PesquisaPneus modo="estoque" operador={operador} />} />
 

@@ -18,6 +18,7 @@ const menu = [
   ["/calibragem", "Calibragem", Gauge],
   ["/controle-km", "Controle KM", Timer],
   ["/equipamentos", "Equipamentos", Settings],
+  ["/financeiro", "Financeiro", LayoutDashboard],
   ["/demo", "Demonstração", LayoutDashboard],
 ];
 
