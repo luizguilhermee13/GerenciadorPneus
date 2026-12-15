@@ -16,7 +16,7 @@ function token(sub){
   const h=b64({alg:"HS256",typ:"JWT"})+"."+b64({role:"authenticated",sub,exp:Math.floor(Date.now()/1000)+600});
   return h+"."+createHmac("sha256",secret).update(h).digest("base64url");
 }
-test("Interfaces em navegador com API descartável, paginação, retry e gravação",{timeout:540000},async t=>{
+test("Interfaces em navegador com API descartável, paginação, retry e gravação",{timeout:600000},async t=>{
   const browser=await chromium.launch();
   t.after(()=>browser.close());
   const erros=[],chamadas=[];
@@ -225,6 +225,32 @@ test("Interfaces em navegador com API descartável, paginação, retry e gravaç
   await notaManual.getByLabel("Valor da parcela 2",{exact:true}).fill("30");
   await notaManual.getByRole("button",{name:"Confirmar nota",exact:true}).click();
   await notaManual.getByRole("status").filter({hasText:"Nota registrada."}).waitFor();
+  const cobranca=await abrir("notas",fin,99601);
+  await cobranca.getByRole("button",{name:"Nota de coleta",exact:true}).click();
+  const linhaColeta=cobranca.getByRole("row").filter({hasText:"E6-FW-A"});
+  await linhaColeta.getByRole("button",{name:"Selecionar cobrança",exact:true}).click();
+  await cobranca.getByLabel("Número da nota",{exact:true}).fill("E6-COLETA-NF");
+  await cobranca.getByLabel("Total da nota",{exact:true}).fill("60");
+  assert.equal(await cobranca.getByLabel("Fornecedor",{exact:true}).isEnabled(),false);
+  assert.equal(await cobranca.getByLabel("Quantidade 1",{exact:true}).inputValue(),"1");
+  await cobranca.getByLabel("Unitário 1",{exact:true}).fill("60");
+  await cobranca.getByLabel("Valor da parcela 1",{exact:true}).fill("60");
+  await cobranca.getByRole("button",{name:"Confirmar nota",exact:true}).click();
+  await cobranca.getByRole("status").filter({hasText:"Nota registrada."}).waitFor();
+  await cobranca.getByRole("button",{name:"Nota de coleta",exact:true}).click();
+  await cobranca.getByText("Nenhuma cobrança disponível.",{exact:true}).waitFor();
+  await cobranca.getByRole("combobox",{name:"Tipo de cobrança",exact:true}).selectOption("consolidada");
+  await cobranca.getByText("Nenhuma cobrança disponível.",{exact:true}).waitFor();
+  const rpcFinColeta=async(usuario,nome,args)=>{
+    const res=await fetch(api+"/rpc/"+nome,{method:"POST",headers:{Authorization:"Bearer "+token(usuario),"Content-Type":"application/json"},body:JSON.stringify(args),signal:AbortSignal.timeout(10000)});
+    return {status:res.status,data:await res.json()};
+  };
+  const parFinColeta={p_empresa:"027",p_garagem_id:99601};
+  const reqColeta={...parFinColeta,p_id:id(6,180),p_nota:{numero:"E6-DUP-COLETA",emissao:dia,fornecedor_id:id(6,11),coleta_id:id(6,61),condicao:"Prazo",total:60},p_itens:[{categoria_id:id(6,23),descricao:"Reforma",quantidade:1,unitario:60,coleta_item_id:id(6,71)}],p_parcelas:[{ordem:1,vencimento:dia,valor:60}]};
+  assert.equal((await rpcFinColeta(fin,"registrar_nota_pneu_escopo",reqColeta)).status,400);
+  const semItem={...reqColeta,p_id:id(6,181),p_itens:[{categoria_id:id(6,23),descricao:"Reforma",quantidade:1,unitario:60}]};
+  assert.equal((await rpcFinColeta(fin,"registrar_nota_pneu_escopo",semItem)).status,400);
+  assert.deepEqual((await rpcFinColeta(id(6,3),"listar_cobrancas_coleta_escopo",{...parFinColeta,p_modo:"individual"})).data,[]);
   const negNota=await abrir("notas",logOp,99801);
   await negNota.getByRole("alert").waitFor();
   assert.ok(chamadas.includes("registrar_conferencia_estoque_escopo"));

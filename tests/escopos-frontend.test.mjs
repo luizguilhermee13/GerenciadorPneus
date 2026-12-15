@@ -294,3 +294,13 @@ test("nota manual confere centavos por item e parcelas, sem arredondamento indev
  assert.throws(()=>validarNotaManual({...p,total:"20.00"},"2026-12-14"),/coincidir/);
  assert.throws(()=>validarNotaManual({...p,parcelas:[{vencimento:"2026-11-30",valor:"20.01"}]},"2026-12-14"),/Parcela/);
 });
+
+test("nota vinculada inclui coleta e item individual, preservando validação de totais",async()=>{
+ const {validarNotaManual}=await import("../src/services/registrosManuaisEscopo.js");
+ const p={numero:"N1",emissao:"2026-12-01",fornecedor:id(1),coleta:id(3),condicao:"Prazo",total:"20",itens:[{categoria:id(2),descricao:"Reforma",quantidade:"1",unitario:"20",coletaItem:id(4)}],parcelas:[{vencimento:"2026-12-01",valor:"20"}]};
+ const n=validarNotaManual(p,"2026-12-14");
+ assert.equal(n.nota.coleta_id,id(3));
+ assert.equal(n.itens[0].coleta_item_id,id(4));
+ assert.throws(()=>validarNotaManual({...p,coleta:null},"2026-12-14"),/Item de coleta/);
+ assert.throws(()=>validarNotaManual({...p,itens:[{...p.itens[0],quantidade:"2"}]},"2026-12-14"),/Item de coleta/);
+});

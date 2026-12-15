@@ -51,18 +51,30 @@ export async function consultarCatalogosNotaEscopo(cliente,chave,{limite=20,offs
  return {fornecedores,categorias};
 }
 // Valores em centavos, sem somar floats de moeda. O servidor revalida tudo.
-export function validarNotaManual({numero,serie="",emissao,fornecedor,condicao,observacao="",total,itens,parcelas}={},dia=hoje()){
+export function validarNotaManual({numero,serie="",emissao,fornecedor,condicao,observacao="",total,itens,parcelas,coleta=null}={},dia=hoje()){
  exigir(texto(numero,100)&&typeof serie==="string"&&serie.length<=30&&data(emissao)&&emissao<=dia&&uuid(fornecedor)&&texto(condicao,100)&&typeof observacao==="string"&&observacao.length<=1000&&positivo(total,12,2),"Dados da nota inválidos.");
  exigir(Array.isArray(itens)&&itens.length>=1&&itens.length<=500&&Array.isArray(parcelas)&&parcelas.length>=1&&parcelas.length<=120,"Informe itens e parcelas.");
  exigir(itens.every(i=>uuid(i.categoria)&&texto(i.descricao,500)&&positivo(i.quantidade,9,3)&&positivo(i.unitario,10,4)),"Item inválido.");
  exigir(parcelas.every(p=>data(p.vencimento)&&p.vencimento>=emissao&&positivo(p.valor,12,2)),"Parcela inválida.");
+ exigir(coleta===null||uuid(coleta),"Coleta inválida.");
+ exigir(itens.every(i=>i.coletaItem==null||uuid(coleta)&&uuid(i.coletaItem)&&Number(i.quantidade)===1),"Item de coleta inválido.");
+ const individuais=itens.filter(i=>i.coletaItem).map(i=>i.coletaItem);
+ exigir(new Set(individuais).size===individuais.length,"Item de coleta repetido.");
  const totalCent=centavos(total),somados=itens.map(i=>centavosItem(i.quantidade,i.unitario)),valores=parcelas.map(p=>centavos(p.valor));
  exigir(Number.isSafeInteger(totalCent)&&somados.every(n=>Number.isSafeInteger(n)&&n>0)&&valores.every(n=>Number.isSafeInteger(n)&&n>0)&&somados.reduce((a,b)=>a+b,0)===totalCent&&valores.reduce((a,b)=>a+b,0)===totalCent,"Total da nota, itens e parcelas devem coincidir.");
- return {nota:{numero:numero.trim(),serie:serie.trim(),emissao,fornecedor_id:fornecedor,condicao:condicao.trim(),observacao,total:Number(total)},itens:itens.map(i=>({categoria_id:i.categoria,descricao:i.descricao.trim(),quantidade:Number(i.quantidade),unitario:Number(i.unitario)})),parcelas:parcelas.map((p,i)=>({ordem:i+1,vencimento:p.vencimento,valor:Number(p.valor)}))};
+ return {nota:{numero:numero.trim(),serie:serie.trim(),emissao,fornecedor_id:fornecedor,condicao:condicao.trim(),observacao,total:Number(total),...(coleta?{coleta_id:coleta}:{})},itens:itens.map(i=>({categoria_id:i.categoria,descricao:i.descricao.trim(),quantidade:Number(i.quantidade),unitario:Number(i.unitario),...(i.coletaItem?{coleta_item_id:i.coletaItem}:{})})),parcelas:parcelas.map((p,i)=>({ordem:i+1,vencimento:p.vencimento,valor:Number(p.valor)}))};
 }
 export async function registrarNotaManualEscopo(cliente,chave,{id,...pedido}={}){
  exigir(uuid(id));
  const p=validarNotaManual(pedido);
  const {args}=await autorizar(cliente,chave,"financeiro.registrar");
  return gravar(cliente,"registrar_nota_pneu_escopo",{...args,p_id:id,p_nota:p.nota,p_itens:p.itens,p_parcelas:p.parcelas},id);
+}
+
+export async function consultarCobrancasColetaEscopo(cliente,chave,{modo="individual",limite=20,offset=0}={}){
+ validarPagina(limite,[offset]);exigir(["individual","consolidada"].includes(modo));
+ const {args}=await autorizar(cliente,chave,"financeiro.registrar");
+ const linhas=await consultarPagina(cliente,"listar_cobrancas_coleta_escopo",{...args,p_modo:modo},limite,offset);
+ exigir(linhas.every(r=>uuid(r.coleta_id)&&uuid(r.fornecedor_id)&&uuid(r.categoria_id)&&["recapagem","conserto"].includes(r.grupo)&&Number.isSafeInteger(r.quantidade)&&r.quantidade>0&&(modo==="individual"?uuid(r.item_id)&&r.quantidade===1:r.item_id===null)),"Candidatos indisponíveis.");
+ return linhas;
 }
