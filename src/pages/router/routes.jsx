@@ -24,7 +24,7 @@ import CarrosInfo from "../Carros/CarrosInfo";
 import RegistrarFrota from "../Operacional/RegistrarFrota";
 import GraficoCalibragem from "../Calibragem/Grafico";
 import ImprimirCalibragem from "../Calibragem/Imprimir";
-import AtualizarMovimentacoes from "../Movimentacoes/Atualizar";
+const MovimentosConfirmados = lazy(() => import("../Movimentacoes/MovimentosConfirmados"));
 import GraficoMovimentacoes from "../Movimentacoes/Grafico";
 
 // REFORMADORA
@@ -172,11 +172,11 @@ export default function AppRoutes({ operador }) {
         <Route path="/movimentacoes">
           <Route
             index
-            element={<HistoricoOperacional key="movimentacoes" modulo="movimentacoes" />}
+            element={<MovimentosConfirmados operador={operador} /> }
           />
           <Route
             path="atualizar"
-            element={<AtualizarMovimentacoes />}
+            element={<MovimentosConfirmados operador={operador} />}
           />
           <Route
             path="grafico"

@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { todas, aviso, exportar } from "../../services/financeiroDados";
 const tipos={
+ movimentos:{nome:"Movimentações confirmadas",tabela:"pneu_eventos",campos:["ocorrido_em","empresa","fogo","tipo","carro_id","posicao","observacao","responsavel"]},
  pneus:{nome:"Cadastro de pneus",tabela:"pneus",chave:"uid",campos:["Emp","Nr Pneu","marca","medida","vida","posicao","garagem","status_pneu","sulco_atual"]},
  estoque:{nome:"Conferências de estoque",tabela:"estoque_conferencias_escopo",campos:["criado_em","empresa","garagem","medida","sistema","fisico","diferenca","observacao"]},
  sucatas:{nome:"Análises de sucateamento (sem baixa física)",tabela:"pneu_analises_sucata",campos:["criado_em","empresa","fogo","estado","motivo","justificativa","decidido_em"]},
