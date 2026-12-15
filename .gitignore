@@ -27,3 +27,8 @@ dist-ssr
 .env
 .env.*
 !.env.example
+
+# Artefatos locais de homologação (não publicar)
+/dist-homologacao/
+/dist-homologacao-ci/
+/dist-real-ci/

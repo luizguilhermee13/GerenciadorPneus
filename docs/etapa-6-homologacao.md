@@ -153,3 +153,17 @@ Configuração local apenas após confirmação explícita da referência de tes
 Usar variáveis locais, sem commit de credenciais. `npm run build -- --mode estoque-homologacao` gera dist-homologacao. Após homologação autorizada, servir o artefato em localhost e abrir /homologacao.html. A CI compila com canários sintéticos sem conexão de rede ao Supabase; testa o guard e a separação entre os três builds. Login hospedado, sessão, revogação real, recuperação de conta e teste de navegador com Auth real continuam pendentes. Referências: https://supabase.com/docs/reference/javascript/auth-getuser e https://supabase.com/docs/reference/javascript/auth-onauthstatechange.
 
 Nenhum projeto remoto criado, reativado, consultado ou alterado; a main e os builds padrão permanecem separados. A escolha do projeto de homologação e auditoria do ambiente produtivo somente leitura dependem de autorização explícita. Nova CI pendente.
+
+## Preparação operacional — lote 13
+
+A [CI #72](https://github.com/luizguilhermee13/GerenciadorPneus/actions/runs/49429766766) aprovou o commit `f6a79f4`. Antes de iniciar a homologação hospedada:
+
+- [ ] Confirmar a referência do projeto isolado e registrar a autorização, sem credenciais no Git.
+- [ ] Revisar a estrutura de teste e as 30 propostas na ordem do manifesto; não aplicar automaticamente as propostas de CI.
+- [ ] Definir contas sintéticas por perfil e escopo, incluindo conta sem vínculo e conta revogada.
+- [ ] Configurar as quatro variáveis de homologação descritas acima em `.env.estoque-homologacao.local`, somente no ambiente autorizado.
+- [ ] Gerar o build dedicado com `npm run build -- --mode estoque-homologacao`. Para servir a saída já compilada, usar `npm run preview -- --outDir dist-homologacao --host 127.0.0.1` e abrir `/homologacao.html`. Não usar o modo de homologação no servidor dev nem publicar esse artefato na Vercel atual.
+- [ ] Validar login, saída, ausência de vínculo, troca de escopo, revogação e fluxos críticos dos módulos com evidências sem tokens ou dados pessoais.
+- [ ] Registrar aprovação ou bloqueios antes de considerar integração produtiva.
+
+Os diretórios de saída dedicados passam a ser ignorados pelo Git para evitar inclusão acidental de artefatos locais. Isso não substitui inspeção de arquivos staged nem controles de publicação. Nenhuma alteração de código funcional, banco remoto ou main neste lote. A nova CI permanece pendente.
