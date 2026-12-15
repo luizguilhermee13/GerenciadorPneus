@@ -4,7 +4,7 @@ import { join, resolve } from "node:path";
 import process from "node:process";
 
 const [modo,pasta="dist"]=process.argv.slice(2);
-assert.ok(["real","preview"].includes(modo),"Informe real ou preview.");
+assert.ok(["real","preview","homologacao"].includes(modo),"Informe real, preview ou homologacao.");
 const raiz=resolve(pasta);
 const manifesto=JSON.parse(await readFile(join(raiz,".vite/manifest.json"),"utf8"));
 async function arquivos(dir){
@@ -28,7 +28,7 @@ if(modo==="real"){
   assert.equal(etapa.length,0,"Módulo demonstrativo da etapa 6 presente no manifesto real.");
   for(const m of marcadores)assert.equal(tem(m),false,"Simulador presente no bundle real: "+m);
   assert.equal(tem("Configure VITE_SUPABASE_URL e VITE_SUPABASE_ANON_KEY para iniciar."),true,"Cliente real não identificado.");
-}else{
+}else if(modo==="preview"){
   assert.ok(etapa.length>0,"Módulo da etapa 6 ausente no preview.");
   for(const m of marcadores)assert.equal(tem(m),true,"Marcador demonstrativo ausente: "+m);
   assert.equal(tem("Configure VITE_SUPABASE_URL e VITE_SUPABASE_ANON_KEY para iniciar."),false,"Cliente real presente no preview.");
@@ -41,5 +41,15 @@ if(modo==="preview"){
 }
 console.log("Isolamento do build "+modo+" conferido em "+js.length+" arquivos JS.");
 
-// A entrada integrada permanece restrita ao servidor de teste da CI.
-assert.equal(tem("Ambiente integrado de homologação"),false,"Interface HTTP de ensaio incorporada ao build publicado.");
+// O candidato tem entrada própria; produção e preview não a incorporam.
+assert.equal(tem("Ambiente integrado de homologação"),modo==="homologacao","Separação da interface integrada inválida.");
+assert.equal(tem("Homologação isolada · Gerenciador de Pneus"),modo==="homologacao","Entrada de homologação fora do build dedicado.");
+if(modo==="homologacao"){
+ assert.ok(Object.values(manifesto).some(v=>v.src==="homologacao.html"&&v.isEntry),"Entrada HTML dedicada ausente.");
+ assert.equal(tem("Entrar no Gerenciador de Pneus"),false,"Login legado no candidato.");
+ for(const m of marcadores)assert.equal(tem(m),false,"Simulador no candidato: "+m);
+ assert.equal(tem("https://hhhhhhhhhhhhhhhhhhhh.supabase.co"),true,"URL canário ausente.");
+ assert.equal(tem("sb_publishable_canario_sem_acesso"),true,"Chave canário ausente.");
+ assert.equal(tem("frota-isolamento.invalid"),false,"Configuração legada no candidato.");
+ assert.equal(tem("sb_publishable_frota_ci_canario_sem_acesso"),false,"Chave legada no candidato.");
+}

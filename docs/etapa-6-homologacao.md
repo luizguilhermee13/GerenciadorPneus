@@ -139,3 +139,17 @@ O manifesto `supabase/propostas/manifesto-etapa-6.json` registra as 30 propostas
 4. Testar Auth, RLS, catálogo de RPCs, volume, backup/restauração e todos os portões anteriores. Somente após aceite decidir integração produtiva e merge.
 
 Nenhum projeto remoto consultado/alterado neste lote; nenhum merge. A homologação ainda não começou.
+
+## Build de homologação independente
+
+CI #71 (commit faa7ffb) aprovou a cobrança consolidada e o manifesto de 30 propostas. A nova entrada `homologacao.html` utiliza os 19 módulos integrados e o cliente Supabase dedicado, com autenticação por senha, verificação de identidade via getUser e autorização por vínculos consultados no servidor. Sessão apenas em memória, sem login demo nem fallback para a configuração legada. Uma renovação de sessão exige nova verificação de identidade e pode desmontar o módulo atual. O modo de homologação não roda no servidor dev nem na Vercel atual e usa saída separada. O guard bloqueia a referência produtiva conhecida, exige domínio HTTPS exato da referência explicitamente informada e chave publishable; não comprova por si só que a referência pertence a um ambiente seguro. Não aceita chave secret nem service_role.
+
+Configuração local apenas após confirmação explícita da referência de teste e validação do esquema, políticas, contas e dados:
+- FROTA_HOMOLOGACAO_AUTORIZADA=sim
+- FROTA_HOMOLOGACAO_REF=<referência exclusiva autorizada>
+- FROTA_HOMOLOGACAO_URL=https://<referência exclusiva autorizada>.supabase.co
+- FROTA_HOMOLOGACAO_KEY=<chave publishable desse projeto>
+
+Usar variáveis locais, sem commit de credenciais. `npm run build -- --mode estoque-homologacao` gera dist-homologacao. Após homologação autorizada, servir o artefato em localhost e abrir /homologacao.html. A CI compila com canários sintéticos sem conexão de rede ao Supabase; testa o guard e a separação entre os três builds. Login hospedado, sessão, revogação real, recuperação de conta e teste de navegador com Auth real continuam pendentes. Referências: https://supabase.com/docs/reference/javascript/auth-getuser e https://supabase.com/docs/reference/javascript/auth-onauthstatechange.
+
+Nenhum projeto remoto criado, reativado, consultado ou alterado; a main e os builds padrão permanecem separados. A escolha do projeto de homologação e auditoria do ambiente produtivo somente leitura dependem de autorização explícita. Nova CI pendente.
