@@ -31,7 +31,7 @@ drop function public.dashboard_pneus_real_v3();
 create function public.dashboard_pneus_real_v3() returns json language sql security definer
   as $$ select json_build_object('total',count(*)) from public.pneus $$;
 drop function public.contar_pneus_reforma();
-create function public.contar_pneus_reforma() returns bigint language sql as $ select count(*) from public.pneus where posicao ilike '%REFORMA%' $;
+create function public.contar_pneus_reforma() returns bigint language sql as $$ select count(*) from public.pneus where posicao ilike '%REFORMA%' $$;
 drop function public.get_pneus_stats_definitivo();
 create function public.get_pneus_stats_definitivo() returns table(total_count bigint) language sql security definer
   as $$ select count(*) from public.pneus $$;
