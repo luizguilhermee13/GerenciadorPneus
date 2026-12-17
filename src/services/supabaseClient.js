@@ -1,10 +1,5 @@
 import { createClient } from "@supabase/supabase-js";
+import { validarConfigSupabase } from "./configSupabase.mjs";
 
-const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
-const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY;
-
-// Criamos a instância
-const supabaseInstance = createClient(supabaseUrl, supabaseAnonKey);
-
-// Exportamos de forma explícita para não ter erro de nome
-export { supabaseInstance as supabase };
+const { url, chave } = validarConfigSupabase(import.meta.env);
+export const supabase = createClient(url, chave);

@@ -133,3 +133,16 @@ estrangeiras, histórico e integrações OCR. Códigos de empresa são texto:
 `27` e `027` existem no esquema real e permanecem distintos. Os itens da
 coleta continuam guardando apenas o número de fogo, conforme o esquema atual;
 use o par empresa/fogo ao atualizar o cadastro de pneus.
+
+## Configuração e consolidação técnica (Lote 24)
+
+Para desenvolvimento, use Node.js 24 e `npm ci`. Configure as variáveis de
+`.env.example` no ambiente autorizado; use apenas a chave pública anon ou
+publishable, nunca service_role ou secret. O build e o cliente verificam o tipo
+de chave e a URL. Não publique novas configurações locais. A retirada do
+`.env` já rastreado exige confirmação das variáveis no ambiente de publicação.
+
+Validação: `npm run lint`, `node --test tests/*.test.mjs`, `npm run build`.
+O workflow também executa o teste SQL de permissões em PostgreSQL descartável.
+Veja [Lote 24](docs/seguranca-consolidacao-lote-24.md) para auditoria, limites e
+pendências; não execute migrações históricas em produção automaticamente.

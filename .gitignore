@@ -27,3 +27,8 @@ dist-ssr
 /dist-homologacao/
 /dist-homologacao-ci/
 /dist-real-ci/
+
+# Não adicionar novas configurações locais ao Git.
+.env
+.env.*
+!.env.example

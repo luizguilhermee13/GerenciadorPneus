@@ -3,6 +3,7 @@ import { createElement, lazy, Suspense, useEffect, useState } from "react";
 import { LayoutDashboard, CircleDot, Truck, ArrowLeftRight, Boxes, Wrench, Gauge, Menu, X, Settings, Timer } from "lucide-react";
 import Login from "./pages/Auth/Login";
 import { supabase } from "./services/supabaseClient";
+import { perfilFrota } from "./services/perfilFrota.mjs";
 import "./App.css";
 
 const AppRoutes = lazy(() => import("./pages/router/routes"));
@@ -88,9 +89,9 @@ export default function App() {
   if (sessao === undefined) return <p className="fleet-signin" role="status">Verificando sessão…</p>;
   if (!sessao) return <Login />;
 
-  const perfil = sessao.user.app_metadata ?? {};
-  const operador = perfil.frota_perfil === "operador" || perfil.frota_operador === true;
-  if (!operador && perfil.frota_perfil !== "consulta") {
+  const perfil = perfilFrota(sessao);
+  const operador = perfil === "operador";
+  if (!perfil) {
     return (
       <main className="fleet-signin">
         <div className="fleet-panel fleet-signin-form">
