@@ -34,3 +34,12 @@ jobs:
             -f tests/rls-fixture.sql \
             -f supabase/migrations/202611280001_acesso_frota.sql \
             -f tests/rls-acesso.sql
+      - name: Homologar migrações operacionais em PostgreSQL descartável
+        run: |
+          psql -X -h 127.0.0.1 -U postgres -v ON_ERROR_STOP=1 -c 'CREATE DATABASE frota_operacional_ci'
+          psql -X -h 127.0.0.1 -U postgres -d frota_operacional_ci -v ON_ERROR_STOP=1 -f tests/operacional-fixture.sql
+          for migration in supabase/migrations/20261215*.sql; do
+            psql -X -h 127.0.0.1 -U postgres -d frota_operacional_ci -v ON_ERROR_STOP=1 --single-transaction -f "$migration"
+          done
+          psql -X -h 127.0.0.1 -U postgres -d frota_operacional_ci -v ON_ERROR_STOP=1 -f tests/operacional-integridade.sql
+          bash tests/operacional-concorrencia.sh
