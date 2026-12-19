@@ -134,3 +134,59 @@ begin
     raise exception 'Rollback externo incompleto';
   end if;
 end $$;
+
+\echo 'Lote 25.3: coleta, triagem, financeiro e importacao'
+begin;
+set local role authenticated;
+set local request.jwt.claims = '{"sub":"20000000-0000-4000-8000-000000000001","app_metadata":{"frota_perfil":"operador"}}';
+do $integrado$
+declare
+ c uuid := gen_random_uuid();
+ a uuid := gen_random_uuid();
+ n uuid := gen_random_uuid();
+ f uuid;
+ cat uuid;
+ item uuid;
+ nota jsonb;
+ itens jsonb;
+ parcelas jsonb;
+ hoje date := (now() at time zone 'America/Sao_Paulo')::date;
+ payload jsonb := '[{"empresa":"027","fogo":"003","medida":"275","dot":"0000","vida":"N","preco":10,"motivo":"REFORMA"}]';
+begin
+ perform public.registrar_coleta_frota_v2(c,'CI 25.3',hoje,1,1,payload);
+ select id into strict item from public.itens_coleta where id_coleta=c and pneu_uid='027-003';
+ insert into public.pneu_analises_sucata(id,pneu_uid,motivo) values(a,'027-003','CI');
+ begin
+  update public.pneu_analises_sucata set estado='favoravel',justificativa='CI' where id=a;
+  raise exception 'Coleta aberta permitiu parecer favoravel';
+ exception when invalid_parameter_value then null; end;
+ insert into public.fin_fornecedores(nome) values('CI 25.3') returning id into f;
+ select id into strict cat from public.fin_categorias where grupo='recapagem';
+ nota:=jsonb_build_object('id',n,'numero','CI253','serie','01','emissao',hoje,'empresa','027','garagem','CI garagem','fornecedor_id',f,'coleta_id',c,'condicao','A vista','total',10);
+ itens:=jsonb_build_array(jsonb_build_object('categoria_id',cat,'descricao','Recapagem','quantidade',1,'unitario',10,'coleta_item_id',item));
+ parcelas:=jsonb_build_array(jsonb_build_object('ordem',1,'vencimento',hoje,'valor',10));
+ begin
+  perform public.registrar_nota_pneu(nota,itens,parcelas);
+  raise exception 'Item nao entregue faturado';
+ exception when invalid_parameter_value then null; end;
+ if exists(select from public.fin_notas where id=n) or exists(select from public.fin_itens where nota_id=n) or exists(select from public.fin_parcelas where nota_id=n) then
+  raise exception 'Faturamento invalido deixou registros';
+ end if;
+ begin
+  perform public.importar_lote_frota('pneus','ci253.csv','[{"empresa":"CI253","fogo":"0001"},{"empresa":"027","fogo":"003"}]');
+  raise exception 'Importacao duplicada aceita';
+ exception when unique_violation then null; end;
+ if exists(select from public.pneus where "Emp"='CI253') or exists(select from public.frota_importacoes where arquivo='ci253.csv') then
+  raise exception 'Importacao deixou registros parciais';
+ end if;
+ if not exists(select from public.pneu_analises_sucata where id=a and estado='analise' and criado_por=auth.uid()) or not exists(select from public.itens_coleta where id=item and status_item='NA REFORMADORA' and empresa_pneu='027') then
+  raise exception 'Falhas alteraram coleta ou triagem';
+ end if;
+end $integrado$;
+rollback;
+do $integrado$
+begin
+ if exists(select from public.coletas where numero_nota='CI 25.3') or exists(select from public.fin_fornecedores where nome='CI 25.3') or exists(select from public.pneu_analises_sucata where pneu_uid='027-003') then
+  raise exception 'Rollback integrado incompleto';
+ end if;
+end $integrado$;
