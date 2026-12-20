@@ -182,6 +182,40 @@ begin
  if not exists(select from public.pneu_analises_sucata where id=a and estado='analise' and criado_por=auth.uid()) or not exists(select from public.itens_coleta where id=item and status_item='NA REFORMADORA' and empresa_pneu='027') then
   raise exception 'Falhas alteraram coleta ou triagem';
  end if;
+
+ -- Simulate the delivered status in the synthetic legacy fixture.
+ update public.itens_coleta set status_item='ENTREGUE' where id=item;
+ if not exists(select from public.itens_coleta where id=item and status_item='ENTREGUE') then
+  raise exception 'Entrega nao registrada';
+ end if;
+ perform public.registrar_nota_pneu(nota,itens,parcelas);
+ if (select sum(total) from public.fin_itens where nota_id=n) is distinct from 10::numeric then
+  raise exception 'Custo individual divergente';
+ end if;
+ begin
+  perform public.registrar_nota_pneu(nota||jsonb_build_object('id',gen_random_uuid(),'numero','CI253-DUP'),itens,parcelas);
+  raise exception 'Cobranca individual duplicada aceita';
+ exception when unique_violation then null; end;
+ begin
+  perform public.registrar_nota_pneu(nota||jsonb_build_object('id',gen_random_uuid(),'numero','CI253-CONS'),jsonb_build_array((itens->0)-'coleta_item_id'),parcelas);
+  raise exception 'Cobranca consolidada conflitante aceita';
+ exception when invalid_parameter_value then null; end;
+ perform public.pagar_parcela_pneu((select id from public.fin_parcelas where nota_id=n),hoje);
+ if not exists(select from public.fin_parcelas where nota_id=n and pago_em=hoje and pago_por=auth.uid()) then
+  raise exception 'Pagamento sem rastreabilidade';
+ end if;
+ begin
+  perform public.pagar_parcela_pneu((select id from public.fin_parcelas where nota_id=n),hoje);
+  raise exception 'Pagamento duplicado aceito' using errcode='P7778';
+ exception when raise_exception then null; end;
+ update public.pneu_analises_sucata set estado='favoravel',justificativa='CI entregue' where id=a;
+ if not exists(select from public.pneu_analises_sucata where id=a and estado='favoravel' and decidido_por=auth.uid()) then
+  raise exception 'Parecer favoravel nao registrado';
+ end if;
+ begin
+  perform public.registrar_movimento_confirmado(gen_random_uuid(),'027','003','instalacao','10000000-0000-4000-8000-000000000001','DD',null,null,'CI',true);
+  raise exception 'Montagem com parecer favoravel aceita';
+ exception when invalid_parameter_value then null; end;
 end $integrado$;
 rollback;
 do $integrado$
