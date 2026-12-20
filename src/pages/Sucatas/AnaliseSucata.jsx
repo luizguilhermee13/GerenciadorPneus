@@ -49,7 +49,7 @@ export default function AnaliseSucata({operador}){
   async function buscar(e){
     e.preventDefault();
     await executar(async()=>{
-      setResultado(null);
+      setResultado(null);setMotivo("");
       const identidade=identidadePneu(empresa,fogo);
       const p=await supabase.from("pneus").select('uid,"Emp","Nr Pneu",marca,medida,vida,dot,posicao,garagem,status_pneu,sulco_atual,km_rodada').eq("Emp",identidade.empresa).eq("Nr Pneu",identidade.fogo).maybeSingle();
       if(p.error)throw p.error;
@@ -69,6 +69,7 @@ export default function AnaliseSucata({operador}){
   async function abrir(e){
     e.preventDefault();
     await executar(async()=>{
+      if(!operador)throw new Error("Acesso de operador necessário.");
       if(!resultado)throw new Error("Consulte um pneu primeiro.");
       const {data,error}=await supabase.from("pneu_analises_sucata").insert({id:crypto.randomUUID(),pneu_uid:resultado.pneu.uid,motivo:textoAnalise(motivo)}).select("id").single();
       if(error||!data)throw error||new Error("Análise não confirmada.");
@@ -78,6 +79,7 @@ export default function AnaliseSucata({operador}){
   async function decidir(e){
     e.preventDefault();
     await executar(async()=>{
+      if(!operador)throw new Error("Acesso de operador necessário.");
       if(!selecionado||selecionado.estado!=="analise")throw new Error("Selecione uma análise pendente.");
       const {data,error}=await supabase.from("pneu_analises_sucata").update({estado:decisao,justificativa:textoAnalise(justificativa)}).eq("id",selecionado.id).eq("estado","analise").select("id").single();
       if(error||!data)throw error||new Error("Decisão não confirmada.");
@@ -89,8 +91,8 @@ export default function AnaliseSucata({operador}){
     <p className="fleet-warning">Parecer favorável não é autorização de baixa física. A associação a veículo e garagem ainda precisa ser confirmada. Coletas antigas sem vínculo individual são apenas possíveis correspondências.</p>
     {erro&&<p role="alert" className="fleet-error">{erro}</p>}{mensagem&&<p role="status" className="fleet-panel">{mensagem}</p>}
     <section className="fleet-panel"><h2>Consultar identidade do pneu</h2><form className="fleet-form" onSubmit={buscar}>
-      <label>Empresa<input required value={empresa} disabled={ocupado} onChange={e=>{setEmpresa(e.target.value);setResultado(null);}}/></label>
-      <label>Nº fogo<input required value={fogo} disabled={ocupado} onChange={e=>{setFogo(e.target.value);setResultado(null);}}/></label>
+      <label>Empresa<input required value={empresa} disabled={ocupado} onChange={e=>{setEmpresa(e.target.value);setResultado(null);setMotivo("");}}/></label>
+      <label>Nº fogo<input required value={fogo} disabled={ocupado} onChange={e=>{setFogo(e.target.value);setResultado(null);setMotivo("");}}/></label>
       <button className="fleet-action" disabled={ocupado}>Consultar histórico</button>
     </form></section>
     {resultado&&<>
@@ -104,7 +106,7 @@ export default function AnaliseSucata({operador}){
       <HistoricoColetas titulo="Possíveis correspondências antigas — sem confirmação" resultado={resultado.legado}/>
     </>}
     <section className="fleet-panel"><h2>Fila de análises</h2>
-      <div className="fleet-toolbar"><label>Situação<select value={estado} disabled={ocupado} onChange={e=>atualizar(e.target.value)}>{Object.entries(estados).map(([k,v])=><option key={k} value={k}>{v}</option>)}</select></label><button className="fleet-secondary" disabled={ocupado} onClick={()=>setVersao(v=>v+1)}>Atualizar</button></div>
+      <div className="fleet-toolbar"><label>Situação<select value={estado} disabled={ocupado} onChange={e=>atualizar(e.target.value)}>{Object.entries(estados).map(([k,v])=><option key={k} value={k}>{v}</option>)}</select></label><button className="fleet-secondary" disabled={ocupado} onClick={()=>{setSelecionado(null);setJustificativa("");setVersao(v=>v+1);}}>Atualizar</button></div>
       {fila?.chave!==chave?<p role="status">Carregando…</p>:fila.erro?<p role="alert" className="fleet-error">{fila.erro}</p>:<div className="fleet-scroll"><table className="fleet-table"><thead><tr>{["Pneu","Data","Motivo","Situação","Decisão","Detalhe"].map(h=><th key={h}>{h}</th>)}</tr></thead><tbody>{fila.dados.map(a=><tr key={a.id}><td>{a.empresa} / {a.fogo}</td><td>{data(a.criado_em)}</td><td>{a.motivo}</td><td>{estados[a.estado]}</td><td>{a.justificativa??"—"}</td><td><button className="fleet-text-link" disabled={ocupado} onClick={()=>{setSelecionado(a);setDecisao("rejeitada");setJustificativa("");}}>Ver</button></td></tr>)}{!fila.dados.length&&<tr><td colSpan={6}>Nenhuma análise nesta fila.</td></tr>}</tbody></table></div>}
       <div className="fleet-toolbar"><button className="fleet-secondary" disabled={ocupado||!pagina} onClick={()=>{setPagina(v=>v-1);setSelecionado(null);}}>Anterior</button><span>{fila?.chave===chave?fila.total??0:0} registros</span><button className="fleet-secondary" disabled={ocupado||fila?.chave!==chave||(pagina+1)*20>=(fila.total??0)} onClick={()=>{setPagina(v=>v+1);setSelecionado(null);}}>Próxima</button></div>
     </section>
