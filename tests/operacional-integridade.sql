@@ -224,3 +224,47 @@ begin
   raise exception 'Rollback integrado incompleto';
  end if;
 end $integrado$;
+
+\echo 'Lote 25.3: regressao de indisponibilidade e historico'
+begin;
+set local role authenticated;
+set local request.jwt.claims = '{"sub":"20000000-0000-4000-8000-000000000001","app_metadata":{"frota_perfil":"operador"}}';
+do $baixa$
+declare
+ c uuid := '10000000-0000-4000-8000-000000000001';
+ montagem uuid := gen_random_uuid();
+ retirada uuid := gen_random_uuid();
+ a uuid := gen_random_uuid();
+ situacao text;
+begin
+ perform public.registrar_movimento_confirmado(montagem,'027','001','instalacao',c,'DD',null,null,'CI',true);
+ begin
+  update public.pneus set status_pneu='SUCATA' where uid='027-001';
+  raise exception 'Baixa direta de montagem confirmada aceita';
+ exception when invalid_parameter_value then null; end;
+ perform public.registrar_movimento_confirmado(retirada,'027','001','retirada',c,'DD',1,null,'CI',true);
+ foreach situacao in array array['SUCATA','BAIXADO','PARA REFORMAR','PARA CONSERTO'] loop
+  -- Model each persisted legacy status; this is not a test of the UI disposal workflow.
+  update public.pneus set status_pneu=situacao where uid='027-001';
+  begin
+   perform public.registrar_movimento_confirmado(gen_random_uuid(),'027','001','instalacao',c,'DD',null,null,'CI',true);
+   raise exception 'Instalacao indevida: %',situacao;
+  exception when invalid_parameter_value then null; end;
+  if exists(select from public.pneu_montagens where pneu_uid='027-001') or (select count(*) from public.pneu_eventos where pneu_uid='027-001')<>2 then
+   raise exception 'Bloqueio alterou montagem ou historico';
+  end if;
+ end loop;
+ insert into public.pneu_analises_sucata(id,pneu_uid,motivo) values(a,'027-002','CI');
+ update public.pneu_analises_sucata set estado='rejeitada',justificativa='CI' where id=a;
+ perform public.registrar_movimento_confirmado(gen_random_uuid(),'027','002','instalacao',c,'DD',null,null,'CI',true);
+ if not exists(select from public.pneu_analises_sucata where id=a and estado='rejeitada' and decidido_por=auth.uid()) or not exists(select from public.pneu_montagens where pneu_uid='027-002' and carro_id=c) then
+  raise exception 'Parecer rejeitado bloqueou pneu livre ou perdeu historico';
+ end if;
+end $baixa$;
+rollback;
+do $baixa$
+begin
+ if exists(select from public.pneu_eventos) or exists(select from public.pneu_montagens) or exists(select from public.pneu_analises_sucata) or not exists(select from public.pneus where uid='027-001' and status_pneu is null and posicao='ESTOQUE') then
+  raise exception 'Rollback de indisponibilidade incompleto';
+ end if;
+end $baixa$;
